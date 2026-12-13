@@ -198,7 +198,7 @@ namespace Server.Services
                         {
                             if (needsDivider) AddDivider(col);
                             AddSectionHeader(col, labels.Education);
-                            RenderEducationItems(col, educations, fallbackEdu);
+                            RenderEducationItems(col, educations, fallbackEdu, normalizedLang);
                             needsDivider = true;
                         }
 
@@ -494,7 +494,7 @@ namespace Server.Services
             return (bytes, fileName);
         }
 
-        private static void RenderEducationItems(ColumnDescriptor col, List<CvEducationItem> educations, string fallbackEdu)
+        private static void RenderEducationItems(ColumnDescriptor col, List<CvEducationItem> educations, string fallbackEdu, string lang)
         {
             if (educations.Count >= 2)
             {
@@ -507,10 +507,10 @@ namespace Server.Services
                     col.Item().ShowEntire().PaddingBottom(isLastRow ? 0 : 8).Row(row =>
                     {
                         row.Spacing(24);
-                        row.RelativeItem().Column(c => RenderSingleEducation(c, leftEdu));
+                        row.RelativeItem().Column(c => RenderSingleEducation(c, leftEdu, lang));
                         if (rightEdu != null)
                         {
-                            row.RelativeItem().Column(c => RenderSingleEducation(c, rightEdu));
+                            row.RelativeItem().Column(c => RenderSingleEducation(c, rightEdu, lang));
                         }
                         else
                         {
@@ -521,7 +521,7 @@ namespace Server.Services
             }
             else if (educations.Count == 1)
             {
-                col.Item().ShowEntire().Column(c => RenderSingleEducation(c, educations[0]));
+                col.Item().ShowEntire().Column(c => RenderSingleEducation(c, educations[0], lang));
             }
             else if (!string.IsNullOrWhiteSpace(fallbackEdu))
             {
@@ -529,7 +529,7 @@ namespace Server.Services
             }
         }
 
-        private static void RenderSingleEducation(ColumnDescriptor item, CvEducationItem edu)
+        private static void RenderSingleEducation(ColumnDescriptor item, CvEducationItem edu, string lang)
         {
             item.Item().Text(edu.Title).Bold().FontSize(9.8f).FontColor("#1A1A1A");
             var meta = JoinNonEmpty(" | ", edu.Org, edu.Date);
@@ -539,8 +539,28 @@ namespace Server.Services
             }
             if (!string.IsNullOrWhiteSpace(edu.Desc))
             {
-                item.Item().PaddingTop(1).Text(edu.Desc.Trim()).FontSize(8.8f).FontColor("#333333");
+                item.Item().PaddingTop(1).Text(FormatEducationDesc(edu.Desc, lang)).FontSize(8.8f).FontColor("#333333");
             }
+        }
+
+        private static string FormatEducationDesc(string desc, string lang)
+        {
+            var trimmed = desc.Trim();
+            var normalizedNumber = trimmed.Replace(',', '.');
+            if (decimal.TryParse(normalizedNumber, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var val))
+            {
+                if (val <= 4.0m)
+                {
+                    var label = lang == "en" ? "GPA" : (lang == "de" ? "Note" : "GANO");
+                    return $"{label}: {trimmed} / 4.00";
+                }
+                if (val <= 100.0m)
+                {
+                    var label = lang == "en" ? "Grade" : (lang == "de" ? "Abschlussnote" : "Diploma Notu");
+                    return $"{label}: {trimmed} / 100";
+                }
+            }
+            return trimmed;
         }
 
         private static void AddSectionHeader(ColumnDescriptor col, string title)
