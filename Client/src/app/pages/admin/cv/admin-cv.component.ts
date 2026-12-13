@@ -201,22 +201,21 @@ export class AdminCvComponent implements OnInit {
   }
 
   // ── Drag & Drop Handlers (Generic per-section) ────────────────
-  dragArmed: { section: string; index: number } | null = null;
+  private dragHandlePressed = false;
 
-  armDrag(section: string, index: number) {
-    this.dragArmed = { section, index };
+  onDragHandleMouseDown() {
+    this.dragHandlePressed = true;
   }
 
-  disarmDrag() {
-    this.dragArmed = null;
+  onDragHandleMouseUp() {
+    this.dragHandlePressed = false;
   }
 
-  isDragArmed(section: string, index: number): boolean {
-    return this.dragArmed?.section === section && this.dragArmed?.index === index;
-  }
-
-  onSectionDragStart(section: string, index: number) {
-    if (!this.isDragArmed(section, index)) return;
+  onSectionDragStart(event: DragEvent, section: string, index: number) {
+    if (!this.dragHandlePressed) {
+      event.preventDefault();
+      return;
+    }
     this.drag[section].dragIndex = index;
   }
 
@@ -244,13 +243,13 @@ export class AdminCvComponent implements OnInit {
 
     this.drag[section].dragIndex = null;
     this.drag[section].dragOverIndex = null;
-    this.dragArmed = null;
+    this.dragHandlePressed = false;
   }
 
   onSectionDragEnd(section: string) {
     this.drag[section].dragIndex = null;
     this.drag[section].dragOverIndex = null;
-    this.dragArmed = null;
+    this.dragHandlePressed = false;
   }
 
   isDragging(section: string, index: number): boolean {
