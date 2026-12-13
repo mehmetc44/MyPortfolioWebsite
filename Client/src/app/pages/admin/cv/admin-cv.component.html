@@ -68,13 +68,14 @@
                  style="padding: 18px; padding-left: 42px; border-radius: 12px; margin-bottom: 12px; position: relative;"
                  [class.dragging]="isDragging('experiences', i)"
                  [class.drag-over]="isDragOver('experiences', i)"
-                 draggable="true"
+                 [attr.draggable]="isDragArmed('experiences', i) ? 'true' : null"
+                 (mouseup)="disarmDrag()"
                  (dragstart)="onSectionDragStart('experiences', i)"
                  (dragover)="onSectionDragOver($event, 'experiences', i)"
                  (dragleave)="onSectionDragLeave('experiences')"
                  (drop)="onSectionDrop($event, 'experiences', i)"
                  (dragend)="onSectionDragEnd('experiences')">
-                <span class="cv-card-drag-handle" title="Sırayı değiştirmek için sürükleyin">
+                <span class="cv-card-drag-handle" (mousedown)="armDrag('experiences', i)" title="Sırayı değiştirmek için sürükleyin">
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="color: var(--text-muted);">
                         <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
                         <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
@@ -137,13 +138,14 @@
                  style="padding: 18px; padding-left: 42px; border-radius: 12px; margin-bottom: 12px; position: relative;"
                  [class.dragging]="isDragging('educations', i)"
                  [class.drag-over]="isDragOver('educations', i)"
-                 draggable="true"
+                 [attr.draggable]="isDragArmed('educations', i) ? 'true' : null"
+                 (mouseup)="disarmDrag()"
                  (dragstart)="onSectionDragStart('educations', i)"
                  (dragover)="onSectionDragOver($event, 'educations', i)"
                  (dragleave)="onSectionDragLeave('educations')"
                  (drop)="onSectionDrop($event, 'educations', i)"
                  (dragend)="onSectionDragEnd('educations')">
-                <span class="cv-card-drag-handle" title="Sırayı değiştirmek için sürükleyin">
+                <span class="cv-card-drag-handle" (mousedown)="armDrag('educations', i)" title="Sırayı değiştirmek için sürükleyin">
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="color: var(--text-muted);">
                         <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
                         <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
@@ -201,13 +203,14 @@
                  style="padding: 18px; padding-left: 42px; border-radius: 12px; margin-bottom: 12px; position: relative;"
                  [class.dragging]="isDragging('certificates', i)"
                  [class.drag-over]="isDragOver('certificates', i)"
-                 draggable="true"
+                 [attr.draggable]="isDragArmed('certificates', i) ? 'true' : null"
+                 (mouseup)="disarmDrag()"
                  (dragstart)="onSectionDragStart('certificates', i)"
                  (dragover)="onSectionDragOver($event, 'certificates', i)"
                  (dragleave)="onSectionDragLeave('certificates')"
                  (drop)="onSectionDrop($event, 'certificates', i)"
                  (dragend)="onSectionDragEnd('certificates')">
-                <span class="cv-card-drag-handle" title="Sırayı değiştirmek için sürükleyin">
+                <span class="cv-card-drag-handle" (mousedown)="armDrag('certificates', i)" title="Sırayı değiştirmek için sürükleyin">
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="color: var(--text-muted);">
                         <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
                         <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
@@ -254,13 +257,14 @@
                  style="padding: 18px; padding-left: 42px; border-radius: 12px; margin-bottom: 12px; position: relative;"
                  [class.dragging]="isDragging('volunteering', i)"
                  [class.drag-over]="isDragOver('volunteering', i)"
-                 draggable="true"
+                 [attr.draggable]="isDragArmed('volunteering', i) ? 'true' : null"
+                 (mouseup)="disarmDrag()"
                  (dragstart)="onSectionDragStart('volunteering', i)"
                  (dragover)="onSectionDragOver($event, 'volunteering', i)"
                  (dragleave)="onSectionDragLeave('volunteering')"
                  (drop)="onSectionDrop($event, 'volunteering', i)"
                  (dragend)="onSectionDragEnd('volunteering')">
-                <span class="cv-card-drag-handle" title="Sırayı değiştirmek için sürükleyin">
+                <span class="cv-card-drag-handle" (mousedown)="armDrag('volunteering', i)" title="Sırayı değiştirmek için sürükleyin">
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="color: var(--text-muted);">
                         <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
                         <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
@@ -318,13 +322,14 @@
                  style="padding: 18px; padding-left: 42px; border-radius: 12px; margin-bottom: 12px; position: relative;"
                  [class.dragging]="isDragging('languages', i)"
                  [class.drag-over]="isDragOver('languages', i)"
-                 draggable="true"
+                 [attr.draggable]="isDragArmed('languages', i) ? 'true' : null"
+                 (mouseup)="disarmDrag()"
                  (dragstart)="onSectionDragStart('languages', i)"
                  (dragover)="onSectionDragOver($event, 'languages', i)"
                  (dragleave)="onSectionDragLeave('languages')"
                  (drop)="onSectionDrop($event, 'languages', i)"
                  (dragend)="onSectionDragEnd('languages')">
-                <span class="cv-card-drag-handle" title="Sırayı değiştirmek için sürükleyin">
+                <span class="cv-card-drag-handle" (mousedown)="armDrag('languages', i)" title="Sırayı değiştirmek için sürükleyin">
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="color: var(--text-muted);">
                         <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
                         <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
