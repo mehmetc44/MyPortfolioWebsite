@@ -193,47 +193,23 @@ namespace Server.Services
                             needsDivider = true;
                         }
 
-                        // ================= 2. EDUCATION | LANGUAGES =================
-                        if (hasEducation || hasLanguages)
+                        // ================= 2. EDUCATION =================
+                        if (hasEducation)
                         {
                             if (needsDivider) AddDivider(col);
+                            AddSectionHeader(col, labels.Education);
+                            RenderEducationItems(col, educations, fallbackEdu);
+                            needsDivider = true;
+                        }
 
-                            if (hasEducation && hasLanguages)
-                            {
-                                col.Item().Row(row =>
-                                {
-                                    row.Spacing(24);
-                                    row.RelativeItem(6).Column(left =>
-                                    {
-                                        AddSectionHeader(left, labels.Education);
-                                        RenderEducationItems(left, educations, fallbackEdu);
-                                    });
-                                    row.RelativeItem(4).Column(right =>
-                                    {
-                                        AddSectionHeader(right, labels.Languages);
-                                        foreach (var l in languages)
-                                        {
-                                            var label = string.IsNullOrWhiteSpace(l.Level) ? l.Name : $"{l.Name} ({l.Level})";
-                                            right.Item().PaddingBottom(3).Text(label).FontSize(9.4f).FontColor("#222222");
-                                        }
-                                    });
-                                });
-                            }
-                            else if (hasEducation)
-                            {
-                                AddSectionHeader(col, labels.Education);
-                                RenderEducationItems(col, educations, fallbackEdu);
-                            }
-                            else
-                            {
-                                AddSectionHeader(col, labels.Languages);
-                                foreach (var l in languages)
-                                {
-                                    var label = string.IsNullOrWhiteSpace(l.Level) ? l.Name : $"{l.Name} ({l.Level})";
-                                    col.Item().PaddingBottom(3).Text(label).FontSize(9.4f).FontColor("#222222");
-                                }
-                            }
-
+                        // ================= 3. LANGUAGES =================
+                        if (hasLanguages)
+                        {
+                            if (needsDivider) AddDivider(col);
+                            AddSectionHeader(col, labels.Languages);
+                            var langLine = string.Join("   •   ", languages.Select(l =>
+                                string.IsNullOrWhiteSpace(l.Level) ? l.Name : $"{l.Name} ({l.Level})"));
+                            col.Item().Text(langLine).FontSize(9.4f).FontColor("#222222");
                             needsDivider = true;
                         }
 
@@ -499,28 +475,50 @@ namespace Server.Services
 
         private static void RenderEducationItems(ColumnDescriptor col, List<CvEducationItem> educations, string fallbackEdu)
         {
-            if (educations.Count > 0)
+            if (educations.Count >= 2)
             {
-                foreach (var edu in educations)
+                for (int i = 0; i < educations.Count; i += 2)
                 {
-                    col.Item().ShowEntire().PaddingBottom(7).Column(item =>
+                    var leftEdu = educations[i];
+                    var rightEdu = i + 1 < educations.Count ? educations[i + 1] : null;
+                    var isLastRow = i + 2 >= educations.Count;
+
+                    col.Item().ShowEntire().PaddingBottom(isLastRow ? 0 : 8).Row(row =>
                     {
-                        item.Item().Text(edu.Title).Bold().FontSize(9.8f).FontColor("#1A1A1A");
-                        var meta = JoinNonEmpty(" | ", edu.Org, edu.Date);
-                        if (!string.IsNullOrWhiteSpace(meta))
+                        row.Spacing(24);
+                        row.RelativeItem().Column(c => RenderSingleEducation(c, leftEdu));
+                        if (rightEdu != null)
                         {
-                            item.Item().Text(meta).FontSize(8.8f).FontColor("#666666");
+                            row.RelativeItem().Column(c => RenderSingleEducation(c, rightEdu));
                         }
-                        if (!string.IsNullOrWhiteSpace(edu.Desc))
+                        else
                         {
-                            item.Item().PaddingTop(1).Text(edu.Desc.Trim()).FontSize(8.8f).FontColor("#333333");
+                            row.RelativeItem();
                         }
                     });
                 }
             }
+            else if (educations.Count == 1)
+            {
+                col.Item().ShowEntire().Column(c => RenderSingleEducation(c, educations[0]));
+            }
             else if (!string.IsNullOrWhiteSpace(fallbackEdu))
             {
                 col.Item().Text(fallbackEdu).FontSize(9.4f).FontColor("#222222");
+            }
+        }
+
+        private static void RenderSingleEducation(ColumnDescriptor item, CvEducationItem edu)
+        {
+            item.Item().Text(edu.Title).Bold().FontSize(9.8f).FontColor("#1A1A1A");
+            var meta = JoinNonEmpty(" | ", edu.Org, edu.Date);
+            if (!string.IsNullOrWhiteSpace(meta))
+            {
+                item.Item().Text(meta).FontSize(8.8f).FontColor("#666666");
+            }
+            if (!string.IsNullOrWhiteSpace(edu.Desc))
+            {
+                item.Item().PaddingTop(1).Text(edu.Desc.Trim()).FontSize(8.8f).FontColor("#333333");
             }
         }
 
