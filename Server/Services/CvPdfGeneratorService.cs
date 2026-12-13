@@ -454,12 +454,34 @@ namespace Server.Services
                             if (needsDivider) AddDivider(col);
                             AddSectionHeader(col, labels.Links);
 
-                            foreach (var link in socialItems)
+                            for (int i = 0; i < socialItems.Count; i += 2)
                             {
-                                col.Item().PaddingBottom(3).Text(t =>
+                                var leftLink = socialItems[i];
+                                var hasRight = i + 1 < socialItems.Count;
+                                var rightLink = hasRight ? socialItems[i + 1] : default;
+                                var isLastRow = i + 2 >= socialItems.Count;
+
+                                col.Item().PaddingBottom(isLastRow ? 0 : 4).Row(row =>
                                 {
-                                    t.Span($"{link.Label}: ").SemiBold().FontSize(9.2f).FontColor("#111111");
-                                    t.Hyperlink(link.DisplayUrl, link.Url).FontSize(9.2f).FontColor("#222222").Underline();
+                                    row.Spacing(24);
+                                    row.RelativeItem().Text(t =>
+                                    {
+                                        t.Span($"{leftLink.Label}: ").SemiBold().FontSize(9.2f).FontColor("#111111");
+                                        t.Hyperlink(leftLink.DisplayUrl, leftLink.Url).FontSize(9.2f).FontColor("#222222").Underline();
+                                    });
+
+                                    if (hasRight)
+                                    {
+                                        row.RelativeItem().Text(t =>
+                                        {
+                                            t.Span($"{rightLink.Label}: ").SemiBold().FontSize(9.2f).FontColor("#111111");
+                                            t.Hyperlink(rightLink.DisplayUrl, rightLink.Url).FontSize(9.2f).FontColor("#222222").Underline();
+                                        });
+                                    }
+                                    else
+                                    {
+                                        row.RelativeItem();
+                                    }
                                 });
                             }
                         }
