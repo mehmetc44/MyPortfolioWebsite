@@ -202,6 +202,10 @@ export class AdminCvComponent implements OnInit {
     }
   }
 
+  getLivePdfUrl(lang: 'tr' | 'en' | 'de', inline = false): string {
+    return `${this.dataService.apiBaseUrl}/api/cv/download?lang=${lang}&inline=${inline}`;
+  }
+
   // --- Save Changes ---
   async saveCv() {
     if (!this.profile) return;

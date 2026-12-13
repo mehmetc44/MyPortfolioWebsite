@@ -59,18 +59,7 @@ export class AboutComponent implements OnInit {
   }
 
   getCvDownloadUrl(lang: 'tr' | 'en' | 'de'): string {
-    if (!this.profile) return '#';
-    let path = '';
-    if (lang === 'tr') path = this.profile.cvPdfUrl_TR || '';
-    else if (lang === 'en') path = this.profile.cvPdfUrl_EN || '';
-    else if (lang === 'de') path = this.profile.cvPdfUrl_DE || '';
-
-    if (!path) return `assets/cv_${lang}.pdf`;
-
-    if (path.startsWith('http') || path.startsWith('assets/')) {
-      return path;
-    }
-    return `${this.dataService.apiBaseUrl}/${path}`;
+    return `${this.dataService.apiBaseUrl}/api/cv/download?lang=${lang}`;
   }
 
   get activeLanguage(): string {

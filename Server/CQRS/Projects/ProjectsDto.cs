@@ -14,5 +14,6 @@ namespace Server.CQRS.Projects
         public string? DemoUrl { get; set; }
         public string? ImagesJson { get; set; }
         public string DetailText { get; set; } = "";
+        public bool IsFeaturedInCv { get; set; }
     }
 }

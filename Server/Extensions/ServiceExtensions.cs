@@ -66,6 +66,7 @@ namespace Server.Extensions
             // File and email services (Using Supabase Storage Service)
             services.AddScoped<IFileService, SupabaseStorageService>();
             services.AddScoped<IEmailService, EmailService>();
+            services.AddScoped<ICvPdfGeneratorService, CvPdfGeneratorService>();
 
             // Database seeding service
             services.AddScoped<IDatabaseSeeder, DatabaseSeeder>();

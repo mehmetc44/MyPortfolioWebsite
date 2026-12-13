@@ -66,6 +66,15 @@ namespace Server.CQRS.Profile
             existingProfile.Motto_DE = updatedProfile.Motto_DE ?? existingProfile.Motto_DE;
             existingProfile.IsOpenToOffers = updatedProfile.IsOpenToOffers;
 
+            existingProfile.CvEmail = updatedProfile.CvEmail ?? existingProfile.CvEmail;
+            existingProfile.CvPhone = updatedProfile.CvPhone ?? existingProfile.CvPhone;
+            existingProfile.CvLocation_TR = updatedProfile.CvLocation_TR ?? existingProfile.CvLocation_TR;
+            existingProfile.CvLocation_EN = updatedProfile.CvLocation_EN ?? existingProfile.CvLocation_EN;
+            existingProfile.CvLocation_DE = updatedProfile.CvLocation_DE ?? existingProfile.CvLocation_DE;
+            existingProfile.CvSummary_TR = updatedProfile.CvSummary_TR ?? existingProfile.CvSummary_TR;
+            existingProfile.CvSummary_EN = updatedProfile.CvSummary_EN ?? existingProfile.CvSummary_EN;
+            existingProfile.CvSummary_DE = updatedProfile.CvSummary_DE ?? existingProfile.CvSummary_DE;
+
             _context.Entry(existingProfile).State = EntityState.Modified;
             await _context.SaveChangesAsync(cancellationToken);
 

@@ -12,7 +12,66 @@
         <button type="button" class="modal-tab-btn" [class.active]="activeFormTab === 'de'" (click)="activeFormTab = 'de'">Deutsch (DE)</button>
     </div>
 
-    <!-- PDF CV Upload Section (Dil Bazlı) -->
+    <!-- Otomatik ATS PDF CV Oluşturucu & İletişim Bilgileri -->
+    <div class="form-group sub-glass-card" style="padding: 20px; border-radius: 12px; margin-bottom: 24px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
+            <div>
+                <h4 style="color: var(--text-primary); margin: 0; font-weight: 700; font-size: 1.1rem;">
+                    Otomatik ATS PDF CV ({{ activeFormTab.toUpperCase() }})
+                </h4>
+                <span style="font-size: 0.82rem; color: var(--text-muted);">
+                    Hakkımda, deneyimler, yetenekler ve "★ CV" işaretli projelerden anında PDF üretilir.
+                </span>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <a [href]="getLivePdfUrl(activeFormTab, true)" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="padding: 8px 14px; font-size: 0.85rem; text-decoration: none;">
+                    Canlı Önizle ({{ activeFormTab.toUpperCase() }})
+                </a>
+                <a [href]="getLivePdfUrl(activeFormTab, false)" download class="btn btn-primary" style="padding: 8px 14px; font-size: 0.85rem; text-decoration: none;">
+                    PDF İndir ({{ activeFormTab.toUpperCase() }})
+                </a>
+            </div>
+        </div>
+
+        <div class="form-double-row" style="margin-top: 10px;">
+            <div class="form-group">
+                <label>CV Telefon</label>
+                <input type="text" name="cvPhone" [(ngModel)]="profile.cvPhone" placeholder="Örn: +90 (545) 376 77 61">
+            </div>
+            <div class="form-group">
+                <label>CV E-posta</label>
+                <input type="email" name="cvEmail" [(ngModel)]="profile.cvEmail" placeholder="Örn: cakmakm541@gmail.com">
+            </div>
+        </div>
+
+        <div class="form-group" *ngIf="activeFormTab === 'tr'">
+            <label>CV Konum (TR)</label>
+            <input type="text" name="cvLocationTR" [(ngModel)]="profile.cvLocation_TR" placeholder="Örn: Talas, Kayseri / Türkiye">
+        </div>
+        <div class="form-group" *ngIf="activeFormTab === 'en'">
+            <label>CV Location (EN)</label>
+            <input type="text" name="cvLocationEN" [(ngModel)]="profile.cvLocation_EN" placeholder="Örn: Talas, Kayseri / TURKEY">
+        </div>
+        <div class="form-group" *ngIf="activeFormTab === 'de'">
+            <label>CV Standort (DE)</label>
+            <input type="text" name="cvLocationDE" [(ngModel)]="profile.cvLocation_DE" placeholder="Örn: Kayseri / Türkei">
+        </div>
+
+        <div class="form-group" *ngIf="activeFormTab === 'tr'">
+            <label>CV Özel Özet (TR — Boş bırakılırsa Profil Bio kullanılır)</label>
+            <textarea name="cvSummaryTR" [(ngModel)]="profile.cvSummary_TR" rows="3" placeholder="CV'nin ABOUT ME / HAKKIMDA bölümünde görünecek özet..."></textarea>
+        </div>
+        <div class="form-group" *ngIf="activeFormTab === 'en'">
+            <label>CV Custom Summary (EN — Uses Profile Bio if empty)</label>
+            <textarea name="cvSummaryEN" [(ngModel)]="profile.cvSummary_EN" rows="3" placeholder="Summary shown in the ABOUT ME section of the PDF CV..."></textarea>
+        </div>
+        <div class="form-group" *ngIf="activeFormTab === 'de'">
+            <label>CV Zusammenfassung (DE — Nutzt Profil-Bio falls leer)</label>
+            <textarea name="cvSummaryDE" [(ngModel)]="profile.cvSummary_DE" rows="3" placeholder="Zusammenfassung für den PDF-Lebenslauf..."></textarea>
+        </div>
+    </div>
+
+    <!-- PDF CV Upload Section (Dil Bazlı - Opsiyonel Manuel Yükleme) -->
     <div class="form-group sub-glass-card" style="padding: 20px; border-radius: 12px; margin-bottom: 24px;">
         <h4 style="color: var(--text-primary); margin-bottom: 12px; font-weight: 700; font-size: 1.1rem;">
             PDF Özgeçmiş Yükle ({{ activeFormTab.toUpperCase() }})

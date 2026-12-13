@@ -65,6 +65,7 @@ namespace Server.CQRS.Projects
             existing.DetailText_TR = updatedProject.DetailText_TR;
             existing.DetailText_EN = updatedProject.DetailText_EN;
             existing.DetailText_DE = updatedProject.DetailText_DE;
+            existing.IsFeaturedInCv = updatedProject.IsFeaturedInCv;
 
             _context.Entry(existing).State = EntityState.Modified;
             await _context.SaveChangesAsync(cancellationToken);

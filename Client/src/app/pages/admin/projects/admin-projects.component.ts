@@ -62,6 +62,7 @@ export class AdminProjectsComponent implements OnInit {
   projTech = '';
   projRepo = '';
   projDemo = '';
+  projIsFeaturedInCv = false;
 
   constructor(private dataService: DataService, private sanitizer: DomSanitizer) {}
 
@@ -221,6 +222,7 @@ export class AdminProjectsComponent implements OnInit {
     this.projTech = '';
     this.projRepo = '';
     this.projDemo = '';
+    this.projIsFeaturedInCv = false;
     this.projectImages = [];
     this.isEditing = true;
   }
@@ -259,6 +261,7 @@ export class AdminProjectsComponent implements OnInit {
     this.projTech = proj.tech;
     this.projRepo = proj.repoUrl;
     this.projDemo = proj.demoUrl || '';
+    this.projIsFeaturedInCv = !!proj.isFeaturedInCv;
     const rawImages = proj.imagesJson ?? (proj as any).images ?? (proj as any).images_json;
     this.projectImages = parseProjectImages(rawImages);
     this.isEditing = true;
@@ -326,7 +329,8 @@ export class AdminProjectsComponent implements OnInit {
       tech: this.projTech,
       repoUrl: this.projRepo,
       demoUrl: this.projDemo || `portfolio/${this.editingProjectIdx >= 0 ? this.projects[this.editingProjectIdx].id : slugId}`,
-      imagesJson: JSON.stringify(this.projectImages)
+      imagesJson: JSON.stringify(this.projectImages),
+      isFeaturedInCv: this.projIsFeaturedInCv
     };
 
     const isNew = this.editingProjectIdx < 0;
