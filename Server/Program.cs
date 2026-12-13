@@ -16,6 +16,10 @@ var builder = WebApplication.CreateBuilder(args);
 // 2. Add services (DbContext, custom services, CORS, Health Checks)
 builder.Services.AddApplicationServices(builder.Configuration);
 builder.Services.AddMemoryCache();
+builder.Services.AddResponseCompression(opts =>
+{
+    opts.EnableForHttps = true;
+});
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(Program).Assembly));
 
 builder.Services.AddControllers()
@@ -31,6 +35,7 @@ builder.Services.AddSwaggerGen();
 var app = builder.Build();
 
 // 3. Configure HTTP pipeline
+app.UseResponseCompression();
 app.UseStaticFiles();
 
 // 4. Migrate database and run data seeding

@@ -1,8 +1,11 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Server.Data;
 using Server.Models;
 
@@ -14,10 +17,13 @@ namespace Server.Controllers
     public class TechTagsController : ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly IMemoryCache _cache;
+        private const string TechTagsCacheKey = "TechTags_all";
 
-        public TechTagsController(AppDbContext context)
+        public TechTagsController(AppDbContext context, IMemoryCache cache)
         {
             _context = context;
+            _cache = cache;
         }
 
         // GET: api/techtags
@@ -25,7 +31,11 @@ namespace Server.Controllers
         [HttpGet]
         public async Task<IActionResult> GetTechTags()
         {
-            var tags = await _context.TechTags.OrderBy(t => t.Id).ToListAsync();
+            if (!_cache.TryGetValue(TechTagsCacheKey, out List<TechTagEntity>? tags))
+            {
+                tags = await _context.TechTags.AsNoTracking().OrderBy(t => t.Id).ToListAsync();
+                _cache.Set(TechTagsCacheKey, tags, TimeSpan.FromMinutes(30));
+            }
             return Ok(tags);
         }
 
@@ -40,6 +50,7 @@ namespace Server.Controllers
 
             _context.TechTags.Add(tag);
             await _context.SaveChangesAsync();
+            _cache.Remove(TechTagsCacheKey);
             return CreatedAtAction(nameof(GetTechTags), new { id = tag.Id }, tag);
         }
 
@@ -62,6 +73,7 @@ namespace Server.Controllers
 
             _context.Entry(existing).State = EntityState.Modified;
             await _context.SaveChangesAsync();
+            _cache.Remove(TechTagsCacheKey);
 
             return Ok(existing);
         }
@@ -78,6 +90,7 @@ namespace Server.Controllers
 
             _context.TechTags.Remove(tag);
             await _context.SaveChangesAsync();
+            _cache.Remove(TechTagsCacheKey);
 
             return NoContent();
         }

@@ -47,30 +47,79 @@ export class DataService {
   }
 
   constructor(private localizationService: LocalizationService) {
+    this.restorePublicCache(this.localizationService.getLanguage());
     this.loadDataFromServer();
+  }
+
+  private getPublicCacheKey(lang: string): string {
+    return `portfolio_public_cache_${lang}`;
+  }
+
+  private restorePublicCache(lang: string): void {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    try {
+      const raw = localStorage.getItem(this.getPublicCacheKey(lang));
+      if (!raw) return;
+      const cached = JSON.parse(raw);
+      if (cached && cached.profile) {
+        this.cachedProfile = cached.profile;
+        this.cachedProjects = Array.isArray(cached.projects) ? cached.projects : null;
+        this.cachedArticles = Array.isArray(cached.articles) ? cached.articles : null;
+        this.cachedSkills = Array.isArray(cached.skills) ? cached.skills : null;
+        this.cachedTechTags = Array.isArray(cached.techTags) ? cached.techTags : null;
+        this.isLoaded = true;
+        this.dataUpdatedSubject.next();
+      }
+    } catch {
+      // ignore corrupted cache
+    }
+  }
+
+  private savePublicCache(lang: string): void {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    try {
+      // Only public non-sensitive portfolio data is cached locally (no tokens, no AI keys)
+      const payload = {
+        ts: Date.now(),
+        profile: this.cachedProfile,
+        projects: this.cachedProjects,
+        articles: this.cachedArticles,
+        skills: this.cachedSkills,
+        techTags: this.cachedTechTags
+      };
+      localStorage.setItem(this.getPublicCacheKey(lang), JSON.stringify(payload));
+    } catch {
+      // ignore storage quota errors
+    }
   }
 
   public async loadDataFromServer(): Promise<void> {
     if (typeof window === 'undefined') return;
     const lang = this.localizationService.getLanguage();
+    this.restorePublicCache(lang);
+
     try {
-      const profRes = await fetch(`${this.apiBaseUrl}/api/profile?lang=${lang}`);
+      const [profRes, projRes, artRes, skillsRes, tagsRes] = await Promise.all([
+        fetch(`${this.apiBaseUrl}/api/profile?lang=${lang}`),
+        fetch(`${this.apiBaseUrl}/api/projects?lang=${lang}`),
+        fetch(`${this.apiBaseUrl}/api/articles?lang=${lang}`),
+        fetch(`${this.apiBaseUrl}/api/skills`),
+        fetch(`${this.apiBaseUrl}/api/techtags`)
+      ]);
+
       if (profRes.ok) {
         const prof = await profRes.json();
-        // Resolve avatar URL: if it's a relative upload path, prepend the API base URL
         if (prof.avatarUrl && !prof.avatarUrl.startsWith('http') && !prof.avatarUrl.startsWith('assets/')) {
           prof.avatarUrl = encodeURI(`${this.apiBaseUrl}/${prof.avatarUrl}`);
         }
         this.cachedProfile = prof;
       }
 
-      const projRes = await fetch(`${this.apiBaseUrl}/api/projects?lang=${lang}`);
       if (projRes.ok) {
         const rawProjects = await projRes.json();
         this.cachedProjects = rawProjects.map((p: any) => {
           const rawImages = p.imagesJson ?? p.images ?? p.images_json;
           const parsedImages = parseProjectImages(rawImages);
-          // Resolve each project image URL with sanitization and URI encoding
           const resolvedImages = parsedImages
             .map((img: string) => sanitizeImageUrl(img, this.apiBaseUrl))
             .filter(Boolean);
@@ -81,10 +130,8 @@ export class DataService {
         });
       }
 
-      const artRes = await fetch(`${this.apiBaseUrl}/api/articles?lang=${lang}`);
       if (artRes.ok) {
         const articles = await artRes.json();
-        // Resolve article imageUrl: if relative upload path, prepend the API base URL
         this.cachedArticles = articles.map((a: any) => {
           if (a.imageUrl && !a.imageUrl.startsWith('http') && !a.imageUrl.startsWith('assets/')) {
             a.imageUrl = encodeURI(`${this.apiBaseUrl}/${a.imageUrl}`);
@@ -93,15 +140,15 @@ export class DataService {
         });
       }
 
-      const skillsRes = await fetch(`${this.apiBaseUrl}/api/skills`);
       if (skillsRes.ok) {
         this.cachedSkills = await skillsRes.json();
       }
 
-      const tagsRes = await fetch(`${this.apiBaseUrl}/api/techtags`);
       if (tagsRes.ok) {
         this.cachedTechTags = await tagsRes.json();
       }
+
+      this.savePublicCache(lang);
     } catch (e) {
       console.warn("API Server not available.", e);
     } finally {
