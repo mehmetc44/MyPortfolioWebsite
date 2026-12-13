@@ -373,11 +373,7 @@ namespace Server.Services
 
                                         foreach (var part in parts)
                                         {
-                                            item.Item().PaddingLeft(4).PaddingBottom(2).Row(row =>
-                                            {
-                                                row.ConstantItem(10).Text("•").Bold().FontColor("#333333");
-                                                row.RelativeItem().Text(part).FontSize(9.2f).LineHeight(1.38f).FontColor("#222222");
-                                            });
+                                            item.Item().PaddingBottom(2).Text(part).FontSize(9.2f).LineHeight(1.38f).FontColor("#222222");
                                         }
                                     }
 
