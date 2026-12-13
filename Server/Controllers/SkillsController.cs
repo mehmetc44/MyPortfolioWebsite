@@ -1,9 +1,11 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Server.Data;
 using Server.Models;
 
@@ -15,10 +17,13 @@ namespace Server.Controllers
     public class SkillsController : ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly IMemoryCache _cache;
+        private const string SkillsCacheKey = "Skills_all";
 
-        public SkillsController(AppDbContext context)
+        public SkillsController(AppDbContext context, IMemoryCache cache)
         {
             _context = context;
+            _cache = cache;
         }
 
         // GET: api/skills
@@ -26,7 +31,11 @@ namespace Server.Controllers
         [HttpGet]
         public async Task<IActionResult> GetSkills()
         {
-            var skills = await _context.Skills.OrderBy(s => s.OrderIndex).ThenBy(s => s.Id).ToListAsync();
+            if (!_cache.TryGetValue(SkillsCacheKey, out List<SkillEntity>? skills))
+            {
+                skills = await _context.Skills.AsNoTracking().OrderBy(s => s.OrderIndex).ThenBy(s => s.Id).ToListAsync();
+                _cache.Set(SkillsCacheKey, skills, TimeSpan.FromMinutes(30));
+            }
             return Ok(skills);
         }
 
@@ -41,6 +50,7 @@ namespace Server.Controllers
 
             _context.Skills.Add(skill);
             await _context.SaveChangesAsync();
+            _cache.Remove(SkillsCacheKey);
             return CreatedAtAction(nameof(GetSkills), new { id = skill.Id }, skill);
         }
 
@@ -64,6 +74,7 @@ namespace Server.Controllers
 
             _context.Entry(existing).State = EntityState.Modified;
             await _context.SaveChangesAsync();
+            _cache.Remove(SkillsCacheKey);
 
             return Ok(existing);
         }
@@ -85,6 +96,7 @@ namespace Server.Controllers
             }
 
             await _context.SaveChangesAsync();
+            _cache.Remove(SkillsCacheKey);
             return Ok();
         }
 
@@ -100,6 +112,7 @@ namespace Server.Controllers
 
             _context.Skills.Remove(skill);
             await _context.SaveChangesAsync();
+            _cache.Remove(SkillsCacheKey);
 
             return NoContent();
         }
