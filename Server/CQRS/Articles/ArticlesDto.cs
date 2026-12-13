@@ -11,6 +11,7 @@ namespace Server.CQRS.Articles
         public string? ImageUrl { get; set; }
         public string DetailText { get; set; } = "";
         public bool IsDraft { get; set; } = false;
+        public bool IsFeaturedInCv { get; set; } = false;
     }
 
 }

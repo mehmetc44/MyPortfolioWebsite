@@ -46,7 +46,10 @@
                             </svg>
                         </span>
                     </td>
-                    <td style="font-weight: 700; color: var(--accent-navy-text, var(--accent-navy));">{{ proj.title_TR }}</td>
+                    <td style="font-weight: 700; color: var(--accent-navy-text, var(--accent-navy));">
+                        {{ proj.title_TR }}
+                        <span *ngIf="proj.isFeaturedInCv" title="Otomatik CV'de öne çıkarılıyor" style="margin-left: 8px; padding: 2px 7px; border-radius: 6px; font-size: 0.7rem; font-weight: 800; background: rgba(22, 163, 74, 0.14); color: #16a34a;">★ CV</span>
+                    </td>
                     <td>
                         <div class="project-category-tags-group">
                             <span *ngFor="let cat of getCategoriesList(proj.category)" class="project-category-tag">{{ cat }}</span>
@@ -159,6 +162,13 @@
         <div class="form-group">
             <label for="crudProjDemo">Demo URL (Boş bırakabilirsiniz)</label>
             <input type="text" id="crudProjDemo" name="projDemo" [(ngModel)]="projDemo" placeholder="Örn: portfolio/platar-lpr">
+        </div>
+
+        <div class="form-group" style="margin-top: 12px;">
+            <label style="display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 700; color: var(--text-primary); padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-primary);">
+                <input type="checkbox" name="projIsFeaturedInCv" [(ngModel)]="projIsFeaturedInCv" style="width: 18px; height: 18px; margin: 0; accent-color: var(--accent-navy);">
+                <span>Bu projeyi otomatik oluşturulan CV'de öne çıkar (★ CV)</span>
+            </label>
         </div>
 
         <!-- Project Images Manager Section -->

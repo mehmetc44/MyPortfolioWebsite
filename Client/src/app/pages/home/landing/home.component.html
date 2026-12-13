@@ -63,10 +63,10 @@
 
             <!-- Simplified Single-Line Metrics Row -->
             <div class="profile-metrics-row">
-                <span class="metric-item-simple"><span class="metric-num-simple">{{ profile.repos }}</span> {{
+                <span class="metric-item-simple"><span class="metric-num-simple">{{ projectCount || profile.repos }}</span> {{
                     'REPOSITORIES' | translate }}</span>
                 <span class="metric-separator">•</span>
-                <span class="metric-item-simple"><span class="metric-num-simple">{{ profile.pubs }}</span> {{
+                <span class="metric-item-simple"><span class="metric-num-simple">{{ articleCount || profile.pubs }}</span> {{
                     'PUBLICATIONS' | translate }}</span>
             </div>
 

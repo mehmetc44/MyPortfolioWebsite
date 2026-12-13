@@ -668,7 +668,7 @@ export class DataService {
     }
   }
 
-  private getAuthHeaders(includeJsonContentType = false): Record<string, string> {
+  public getAuthHeaders(includeJsonContentType = false): Record<string, string> {
     const token = typeof window !== 'undefined' ? (localStorage.getItem('admin_token') || '') : '';
     const headers: Record<string, string> = {
       'X-Admin-Token': token
@@ -811,6 +811,87 @@ export class DataService {
 
   setUnreadCount(count: number): void {
     this.unreadCount = count;
+  }
+  async setProjectCvFeatured(id: string, featured: boolean): Promise<boolean> {
+    try {
+      const res = await fetch(`${this.apiBaseUrl}/api/cv/featured/project/${id}?featured=${featured}`, {
+        method: 'PUT',
+        headers: this.getAuthHeaders()
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  async setArticleCvFeatured(id: string, featured: boolean): Promise<boolean> {
+    try {
+      const res = await fetch(`${this.apiBaseUrl}/api/cv/featured/article/${id}?featured=${featured}`, {
+        method: 'PUT',
+        headers: this.getAuthHeaders()
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  async fetchCvPdf(lang: 'tr' | 'en' | 'de', inline = false): Promise<{ ok: boolean; error?: string }> {
+    if (typeof window === 'undefined') return { ok: false, error: 'Tarayıcı ortamı bulunamadı.' };
+
+    const url = `${this.apiBaseUrl}/api/cv/download?lang=${lang}&inline=${inline}`;
+    try {
+      const res = await fetch(url);
+      const contentType = (res.headers.get('content-type') || '').toLowerCase();
+
+      if (!res.ok || !contentType.includes('application/pdf')) {
+        let errorMsg = `CV PDF oluşturulamadı (HTTP ${res.status}).`;
+        try {
+          const text = await res.text();
+          if (text) {
+            try {
+              const json = JSON.parse(text);
+              errorMsg = json.message || json.detail || errorMsg;
+            } catch {
+              // Raw error text / HTML (e.g. developer exception page)
+              const firstLine = text.split('\n').find(l => l.trim().length > 0) || '';
+              if (firstLine && !firstLine.trim().startsWith('<')) {
+                errorMsg = firstLine.trim().slice(0, 180);
+              }
+            }
+          }
+        } catch {
+          // ignore body read failures
+        }
+        return { ok: false, error: errorMsg };
+      }
+
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+
+      if (inline) {
+        window.open(blobUrl, '_blank', 'noopener,noreferrer');
+      } else {
+        const disposition = res.headers.get('content-disposition') || '';
+        const match = disposition.match(/filename="?([^";]+)"?/i);
+        const fileName = match?.[1] || `CV_${lang.toUpperCase()}.pdf`;
+
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+      return { ok: true };
+    } catch (e: any) {
+      return {
+        ok: false,
+        error: 'Sunucuya ulaşılamadı. Backend servisinin çalıştığından emin olun.'
+      };
+    }
   }
 }
 

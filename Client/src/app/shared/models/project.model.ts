@@ -11,6 +11,7 @@ export interface Project {
   demoUrl: string;
   images: string[];
   detailText: string;
+  isFeaturedInCv?: boolean;
 }
 
 export interface RawProject {
@@ -35,4 +36,5 @@ export interface RawProject {
   detailText_EN: string;
   detailText_DE: string;
   orderIndex?: number;
+  isFeaturedInCv?: boolean;
 }

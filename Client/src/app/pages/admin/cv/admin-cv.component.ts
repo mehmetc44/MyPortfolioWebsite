@@ -1,7 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { DataService, RawProfile } from '../../../shared/services/data.service';
+import { DataService, RawProfile, RawProject, RawArticle } from '../../../shared/services/data.service';
+import { AiSessionService } from '../../../shared/services/ai-session.service';
 import { 
   CvStructuredData, 
   CvItemExperience, 
@@ -23,6 +24,26 @@ export class AdminCvComponent implements OnInit {
   activeFormTab: 'tr' | 'en' | 'de' = 'tr';
   isUploading = { tr: false, en: false, de: false };
   isSaving = false;
+  isGeneratingPdf = false;
+  isTranslating = false;
+  savedNotice = '';
+  errorNotice = '';
+
+  openSections: Record<string, boolean> = {
+    experiences: true,
+    educations: true,
+    certificates: false,
+    volunteering: false,
+    languages: false,
+    featured: true
+  };
+
+  projects: RawProject[] = [];
+  articles: RawArticle[] = [];
+
+  toggleSection(key: string) {
+    this.openSections[key] = !this.openSections[key];
+  }
 
   cvTR: CvStructuredData = { experiences: [], educations: [], certificates: [], volunteering: [], languages: [] };
   cvEN: CvStructuredData = { experiences: [], educations: [], certificates: [], volunteering: [], languages: [] };
@@ -37,10 +58,94 @@ export class AdminCvComponent implements OnInit {
     languages:     { dragIndex: null, dragOverIndex: null },
   };
 
-  constructor(private dataService: DataService) {}
+  constructor(private dataService: DataService, private aiSession: AiSessionService) {}
+
+  async translateFromTr() {
+    if (!this.profile || this.activeFormTab === 'tr' || this.isTranslating) return;
+
+    const targetLang = this.activeFormTab;
+    this.savedNotice = '';
+    this.errorNotice = '';
+    this.isTranslating = true;
+
+    const payload = {
+      cvSummary: this.profile.cvSummary_TR || '',
+      cv: this.cvTR
+    };
+
+    const res = await this.aiSession.translate('cv', targetLang, payload);
+    this.isTranslating = false;
+
+    if (res.cancelled) return;
+
+    if (!res.ok || !res.data || !res.data.cv) {
+      this.errorNotice = res.error || 'Çeviri sırasında bir hata oluştu.';
+      return;
+    }
+
+    const translatedCv: CvStructuredData = {
+      experiences: Array.isArray(res.data.cv.experiences) ? res.data.cv.experiences : [],
+      educations: Array.isArray(res.data.cv.educations) ? res.data.cv.educations : [],
+      certificates: Array.isArray(res.data.cv.certificates) ? res.data.cv.certificates : [],
+      volunteering: Array.isArray(res.data.cv.volunteering) ? res.data.cv.volunteering : [],
+      languages: Array.isArray(res.data.cv.languages) ? res.data.cv.languages : []
+    };
+
+    if (targetLang === 'en') {
+      this.cvEN = translatedCv;
+      if (typeof res.data.cvSummary === 'string') {
+        this.profile.cvSummary_EN = res.data.cvSummary;
+      }
+    } else {
+      this.cvDE = translatedCv;
+      if (typeof res.data.cvSummary === 'string') {
+        this.profile.cvSummary_DE = res.data.cvSummary;
+      }
+    }
+
+    this.savedNotice = `${targetLang.toUpperCase()} çevirisi tamamlandı, kontrol edip Özgeçmişi Kaydet'e basın.`;
+    setTimeout(() => { this.savedNotice = ''; }, 5000);
+  }
 
   async ngOnInit() {
-    await this.loadProfile();
+    await Promise.all([
+      this.loadProfile(),
+      this.loadFeaturedSources()
+    ]);
+  }
+
+  async loadFeaturedSources() {
+    const [projs, arts] = await Promise.all([
+      this.dataService.getRawProjects(),
+      this.dataService.getRawArticles()
+    ]);
+    this.projects = projs;
+    this.articles = arts.filter(a => !a.isDraft);
+  }
+
+  get selectedFeaturedCount(): number {
+    return this.projects.filter(p => p.isFeaturedInCv).length +
+           this.articles.filter(a => a.isFeaturedInCv).length;
+  }
+
+  async toggleProjectCv(proj: RawProject) {
+    const next = !proj.isFeaturedInCv;
+    proj.isFeaturedInCv = next;
+    const ok = await this.dataService.setProjectCvFeatured(proj.id, next);
+    if (!ok) {
+      proj.isFeaturedInCv = !next;
+      this.errorNotice = 'Proje seçimi güncellenemedi.';
+    }
+  }
+
+  async toggleArticleCv(art: RawArticle) {
+    const next = !art.isFeaturedInCv;
+    art.isFeaturedInCv = next;
+    const ok = await this.dataService.setArticleCvFeatured(art.id, next);
+    if (!ok) {
+      art.isFeaturedInCv = !next;
+      this.errorNotice = 'Makale seçimi güncellenemedi.';
+    }
   }
 
   async loadProfile() {
@@ -80,11 +185,14 @@ export class AdminCvComponent implements OnInit {
   // --- List Item Addition & Removal Methods ---
 
   addExperience() {
+    this.openSections['experiences'] = true;
     this.currentCv.experiences.push({ title: '', org: '', date: '', bullets: [''] });
+    this.openCardEdit('experiences', this.currentCv.experiences.length - 1);
   }
 
   removeExperience(index: number) {
     this.currentCv.experiences.splice(index, 1);
+    this.closeCardEdit();
   }
 
   addBullet(exp: CvItemExperience) {
@@ -96,44 +204,73 @@ export class AdminCvComponent implements OnInit {
   }
 
   addEducation() {
+    this.openSections['educations'] = true;
     this.currentCv.educations.push({ title: '', org: '', date: '', desc: '' });
+    this.openCardEdit('educations', this.currentCv.educations.length - 1);
   }
 
   removeEducation(index: number) {
     this.currentCv.educations.splice(index, 1);
+    this.closeCardEdit();
   }
 
   addCertificate() {
+    this.openSections['certificates'] = true;
     this.currentCv.certificates.push({ title: '', date: '' });
+    this.openCardEdit('certificates', this.currentCv.certificates.length - 1);
   }
 
   removeCertificate(index: number) {
     this.currentCv.certificates.splice(index, 1);
+    this.closeCardEdit();
   }
 
   addVolunteering() {
+    this.openSections['volunteering'] = true;
     this.currentCv.volunteering.push({ title: '', org: '', date: '', desc: '' });
+    this.openCardEdit('volunteering', this.currentCv.volunteering.length - 1);
   }
 
   removeVolunteering(index: number) {
     this.currentCv.volunteering.splice(index, 1);
+    this.closeCardEdit();
   }
 
   addLanguage() {
-    this.currentCv.languages.push({ name: '', level: '', percentage: 80 });
+    this.openSections['languages'] = true;
+    this.currentCv.languages.push({ name: '', level: '', exam: '', score: '' });
+    this.openCardEdit('languages', this.currentCv.languages.length - 1);
   }
 
   removeLanguage(index: number) {
     this.currentCv.languages.splice(index, 1);
+    this.closeCardEdit();
   }
 
   trackByFn(index: any, item: any) {
     return index;
   }
 
-  // ── Drag & Drop Handlers (Generic per-section) ────────────────
+  // ── Card Edit Mode & Drag-Drop Handlers ──────────────────────
+  editingCard: { section: string; index: number } | null = null;
 
-  onSectionDragStart(section: string, index: number) {
+  isEditingCard(section: string, index: number): boolean {
+    return this.editingCard?.section === section && this.editingCard?.index === index;
+  }
+
+  openCardEdit(section: string, index: number) {
+    this.editingCard = { section, index };
+  }
+
+  closeCardEdit() {
+    this.editingCard = null;
+  }
+
+  onSectionDragStart(event: DragEvent, section: string, index: number) {
+    if (this.isEditingCard(section, index)) {
+      event.preventDefault();
+      return;
+    }
     this.drag[section].dragIndex = index;
   }
 
@@ -198,7 +335,21 @@ export class AdminCvComponent implements OnInit {
       // Auto-save the CV profile to ensure the database is updated with the new PDF URL
       await this.saveCv();
     } else {
-      alert('PDF dosyası yüklenirken bir hata oluştu.');
+      this.errorNotice = 'PDF dosyası yüklenirken bir hata oluştu.';
+    }
+  }
+
+  getLivePdfUrl(lang: 'tr' | 'en' | 'de', inline = false): string {
+    return `${this.dataService.apiBaseUrl}/api/cv/download?lang=${lang}&inline=${inline}`;
+  }
+
+  async openOrDownloadPdf(lang: 'tr' | 'en' | 'de', inline: boolean) {
+    this.errorNotice = '';
+    this.isGeneratingPdf = true;
+    const res = await this.dataService.fetchCvPdf(lang, inline);
+    this.isGeneratingPdf = false;
+    if (!res.ok) {
+      this.errorNotice = res.error || 'PDF oluşturulamadı.';
     }
   }
 
@@ -207,7 +358,9 @@ export class AdminCvComponent implements OnInit {
     if (!this.profile) return;
 
     this.isSaving = true;
-    
+    this.savedNotice = '';
+    this.errorNotice = '';
+
     // Stringify structured arrays back to JSON columns
     this.profile.cvText_TR = JSON.stringify(this.cvTR);
     this.profile.cvText_EN = JSON.stringify(this.cvEN);
@@ -217,10 +370,11 @@ export class AdminCvComponent implements OnInit {
     this.isSaving = false;
 
     if (ok) {
-      alert('Özgeçmiş bilgileri başarıyla kaydedildi.');
+      this.savedNotice = 'Özgeçmiş bilgileri kaydedildi.';
       await this.dataService.loadDataFromServer();
+      setTimeout(() => { this.savedNotice = ''; }, 3000);
     } else {
-      alert('Kaydedilirken bir sunucu hatası oluştu.');
+      this.errorNotice = 'Kaydedilirken bir sunucu hatası oluştu.';
     }
   }
 }

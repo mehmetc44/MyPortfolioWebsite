@@ -116,7 +116,7 @@
                             <h5 class="timeline-item-title">{{ edu.title }}</h5>
                             <span class="timeline-item-subtitle">{{ edu.date }}</span>
                             <p class="timeline-item-org">{{ edu.org }}</p>
-                            <p class="timeline-item-desc" *ngIf="edu.desc">{{ edu.desc }}</p>
+                            <p class="timeline-item-desc" *ngIf="edu.desc">{{ formatEducationDesc(edu.desc) }}</p>
                         </div>
                     </section>
 
@@ -161,10 +161,12 @@
                             <span class="timeline-node"></span>
                             <div class="lang-row">
                                 <span class="lang-label">{{ lang.name }}</span>
-                                <div class="lang-meter-container">
-                                    <div class="lang-meter-fill" [style.width.%]="lang.percentage"></div>
+                                <div class="lang-meta-group">
+                                    <span class="lang-status">{{ lang.level }}</span>
+                                    <span class="lang-exam-badge" *ngIf="lang.exam || lang.score">
+                                        {{ lang.exam }}{{ lang.exam && lang.score ? ': ' : '' }}{{ lang.score }}
+                                    </span>
                                 </div>
-                                <span class="lang-status">{{ lang.level }}</span>
                             </div>
                         </div>
                     </section>
@@ -220,15 +222,18 @@
                     </ul>
                 </div>
                 
-                <a [href]="getCvDownloadUrl(selectedCvLang)" class="btn btn-primary" download style="display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 28px; border-radius: 12px; font-weight: 700; text-decoration: none; justify-content: center; min-width: 180px; box-sizing: border-box;">
+                <button type="button" (click)="downloadCv()" [disabled]="isDownloadingCv" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 28px; border-radius: 12px; font-weight: 700; justify-content: center; min-width: 180px; box-sizing: border-box; cursor: pointer;">
                     <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2.5" fill="none" class="btn-icon">
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                         <polyline points="7 10 12 15 17 10"></polyline>
                         <line x1="12" y1="15" x2="12" y2="3"></line>
                     </svg>
-                    <span>{{ 'CV_DOWNLOAD' | translate }}</span>
-                </a>
+                    <span>{{ isDownloadingCv ? '...' : ('CV_DOWNLOAD' | translate) }}</span>
+                </button>
             </div>
+            <p *ngIf="cvError" style="color: #ef4444; font-size: 0.88rem; font-weight: 600; text-align: center; margin: 4px 0 0;">
+                {{ cvError }}
+            </p>
         </section>
     </main>
 </div>

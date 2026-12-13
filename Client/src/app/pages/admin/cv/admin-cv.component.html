@@ -1,319 +1,587 @@
-<div class="pane-header-hero">
-    <span class="subtitle-tag">ÖZGEÇMİŞ YAPILANDIRMASI</span>
-    <h3 class="pane-main-title">Özgeçmiş Ayarları</h3>
-    <div class="title-decorator-line"></div>
-</div>
-
 <form (ngSubmit)="saveCv()" class="contact-form" *ngIf="profile">
-    <!-- Language Translation Tabs Switcher -->
-    <div class="modal-tabs">
-        <button type="button" class="modal-tab-btn" [class.active]="activeFormTab === 'tr'" (click)="activeFormTab = 'tr'">Türkçe (TR)</button>
-        <button type="button" class="modal-tab-btn" [class.active]="activeFormTab === 'en'" (click)="activeFormTab = 'en'">English (EN)</button>
-        <button type="button" class="modal-tab-btn" [class.active]="activeFormTab === 'de'" (click)="activeFormTab = 'de'">Deutsch (DE)</button>
+
+    <!-- ÜST AKSİYON BARI: Dil Seçimi + Çeviri + Canlı PDF Önizleme / İndirme -->
+    <div class="admin-toolbar">
+        <div class="lang-pill-group">
+            <button type="button" class="lang-pill" [class.active]="activeFormTab === 'tr'" (click)="activeFormTab = 'tr'; closeCardEdit()">Türkçe (TR)</button>
+            <button type="button" class="lang-pill" [class.active]="activeFormTab === 'en'" (click)="activeFormTab = 'en'; closeCardEdit()">English (EN)</button>
+            <button type="button" class="lang-pill" [class.active]="activeFormTab === 'de'" (click)="activeFormTab = 'de'; closeCardEdit()">Deutsch (DE)</button>
+        </div>
+
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button"
+                    *ngIf="activeFormTab !== 'tr'"
+                    (click)="translateFromTr()"
+                    [disabled]="isTranslating || isGeneratingPdf"
+                    class="btn btn-secondary"
+                    style="padding: 8px 14px; font-size: 0.85rem; font-weight: 700;">
+                {{ isTranslating ? 'Çevriliyor...' : "TR'den Çevir (AI)" }}
+            </button>
+            <button type="button" (click)="openOrDownloadPdf(activeFormTab, true)" [disabled]="isGeneratingPdf" class="btn btn-secondary" style="padding: 8px 14px; font-size: 0.85rem;">
+                {{ isGeneratingPdf ? 'Hazırlanıyor...' : 'Canlı Önizle (' + activeFormTab.toUpperCase() + ')' }}
+            </button>
+            <button type="button" (click)="openOrDownloadPdf(activeFormTab, false)" [disabled]="isGeneratingPdf" class="btn btn-primary" style="padding: 8px 14px; font-size: 0.85rem;">
+                {{ isGeneratingPdf ? 'Hazırlanıyor...' : 'PDF İndir (' + activeFormTab.toUpperCase() + ')' }}
+            </button>
+        </div>
     </div>
 
-    <!-- PDF CV Upload Section (Dil Bazlı) -->
-    <div class="form-group sub-glass-card" style="padding: 20px; border-radius: 12px; margin-bottom: 24px;">
-        <h4 style="color: var(--text-primary); margin-bottom: 12px; font-weight: 700; font-size: 1.1rem;">
-            PDF Özgeçmiş Yükle ({{ activeFormTab.toUpperCase() }})
-        </h4>
+    <div *ngIf="errorNotice" style="margin-bottom: 14px; padding: 10px 14px; border-radius: 10px; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25); color: #ef4444; font-size: 0.86rem; font-weight: 600;">
+        {{ errorNotice }}
+    </div>
+
+    <!-- İSTEĞE BAĞLI CV ÖZEL ÖZETİ (Varsayılan kapalı) -->
+    <details class="admin-details-box">
+        <summary>CV için farklı bir özet metni kullan ({{ activeFormTab.toUpperCase() }} — isteğe bağlı)</summary>
+        <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0 0 8px;">Boş bırakılırsa Profil &gt; Kimlik &amp; Linkler bölümündeki Biyografi metni otomatik kullanılır.</p>
+        <div class="form-group" *ngIf="activeFormTab === 'tr'" style="margin: 0;">
+            <textarea name="cvSummaryTR" [(ngModel)]="profile.cvSummary_TR" rows="3" placeholder="CV'nin HAKKIMDA bölümünde görünecek özel özet..."></textarea>
+        </div>
+        <div class="form-group" *ngIf="activeFormTab === 'en'" style="margin: 0;">
+            <textarea name="cvSummaryEN" [(ngModel)]="profile.cvSummary_EN" rows="3" placeholder="Custom summary for ABOUT ME section in English PDF..."></textarea>
+        </div>
+        <div class="form-group" *ngIf="activeFormTab === 'de'" style="margin: 0;">
+            <textarea name="cvSummaryDE" [(ngModel)]="profile.cvSummary_DE" rows="3" placeholder="Benutzerdefinierte Zusammenfassung (DE)..."></textarea>
+        </div>
+    </details>
+
+    <!-- ================= 1. TECRÜBELER AKORDEON ================= -->
+    <div class="cv-accordion">
+        <div class="cv-accordion-header" (click)="toggleSection('experiences')">
+            <div class="cv-accordion-title-wrap">
+                <h4 class="admin-card-title">Tecrübeler</h4>
+                <span class="cv-count-badge">{{ currentCv.experiences.length }}</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <button type="button" class="btn btn-secondary" style="padding: 5px 12px; font-size: 0.82rem;" (click)="$event.stopPropagation(); addExperience()">+ Ekle</button>
+                <span style="font-size: 0.9rem; color: var(--text-muted);">{{ openSections['experiences'] ? '▾' : '▸' }}</span>
+            </div>
+        </div>
+
+        <div class="cv-accordion-body" *ngIf="openSections['experiences']">
+            <div *ngIf="currentCv.experiences.length === 0" style="text-align: center; padding: 14px; color: var(--text-muted); font-size: 0.88rem;">
+                Kayıtlı tecrübe yok. "+ Ekle" ile yeni tecrübe ekleyin.
+            </div>
+
+            <div class="sub-glass-card cv-drag-card"
+                 *ngFor="let exp of currentCv.experiences; let i = index; trackBy: trackByFn"
+                 style="padding: 12px 16px; border-radius: 12px; margin-bottom: 10px;"
+                 [class.dragging]="isDragging('experiences', i)"
+                 [class.drag-over]="isDragOver('experiences', i)"
+                 [attr.draggable]="isEditingCard('experiences', i) ? 'false' : 'true'"
+                 (dragstart)="onSectionDragStart($event, 'experiences', i)"
+                 (dragover)="onSectionDragOver($event, 'experiences', i)"
+                 (dragleave)="onSectionDragLeave('experiences')"
+                 (drop)="onSectionDrop($event, 'experiences', i)"
+                 (dragend)="onSectionDragEnd('experiences')">
+
+                <!-- KAPALI KOMPAKT KART (Sürüklenebilir) -->
+                <div *ngIf="!isEditingCard('experiences', i)"
+                     (click)="openCardEdit('experiences', i)"
+                     style="display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer;">
+                    <div style="display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1;">
+                        <span title="Sırayı değiştirmek için sürükleyin" style="color: var(--text-muted); cursor: grab; display: flex; flex-shrink: 0;">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                                <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
+                                <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
+                                <circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
+                            </svg>
+                        </span>
+                        <div style="min-width: 0;">
+                            <div style="font-weight: 700; font-size: 0.94rem; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                {{ exp.title || '(Başlıksız Tecrübe)' }}
+                            </div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                {{ exp.org || 'Kurum belirtilmedi' }} <span *ngIf="exp.date">• {{ exp.date }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 6px; flex-shrink: 0;">
+                        <button type="button" class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.78rem;" (click)="$event.stopPropagation(); openCardEdit('experiences', i)">Düzenle</button>
+                        <button type="button" class="btn btn-danger" style="padding: 5px 10px; font-size: 0.78rem;" (click)="$event.stopPropagation(); removeExperience(i)">Sil</button>
+                    </div>
+                </div>
+
+                <!-- DÜZENLEME MODU (Sürükleme kapalı) -->
+                <div *ngIf="isEditingCard('experiences', i)">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <span style="font-size: 0.75rem; color: var(--accent-cyan); font-weight: 800; text-transform: uppercase;">Tecrübe #{{ i + 1 }} Düzenleniyor</span>
+                        <div style="display: flex; gap: 6px;">
+                            <button type="button" class="btn btn-primary" style="padding: 5px 12px; font-size: 0.78rem;" (click)="closeCardEdit()">Tamam</button>
+                            <button type="button" class="btn btn-danger" style="padding: 5px 10px; font-size: 0.78rem;" (click)="removeExperience(i)">Kaldır</button>
+                        </div>
+                    </div>
+
+                    <div class="form-double-row">
+                        <div class="form-group">
+                            <label>Pozisyon / Başlık</label>
+                            <input type="text" name="expTitle_{{activeFormTab}}_{{i}}" [(ngModel)]="exp.title" required placeholder="Örn: Full-Stack Web Developer">
+                        </div>
+                        <div class="form-group">
+                            <label>Şirket / Kurum</label>
+                            <input type="text" name="expOrg_{{activeFormTab}}_{{i}}" [(ngModel)]="exp.org" required placeholder="Örn: Erciyes Üniversitesi BİM">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Tarih Aralığı</label>
+                        <input type="text" name="expDate_{{activeFormTab}}_{{i}}" [(ngModel)]="exp.date" required placeholder="Örn: Ara 2025 - Tem 2026">
+                    </div>
+
+                    <div class="form-group" style="margin-top: 12px; margin-bottom: 0;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <label style="margin: 0;">Yapılan İşler &amp; Başarılar (Maddeler)</label>
+                            <button type="button" class="btn btn-secondary" style="padding: 2px 8px; font-size: 0.75rem;" (click)="addBullet(exp)">+ Madde</button>
+                        </div>
+                        <div *ngFor="let bullet of exp.bullets; let bi = index; trackBy: trackByFn" style="display: flex; gap: 8px; margin-bottom: 6px; align-items: center;">
+                            <input type="text" name="expBullet_{{activeFormTab}}_{{i}}_{{bi}}" [(ngModel)]="exp.bullets[bi]" style="flex: 1; margin: 0;" placeholder="Detay maddesi...">
+                            <button type="button" class="btn btn-danger" style="padding: 8px 12px; margin: 0;" (click)="removeBullet(exp, bi)">×</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= 2. EĞİTİM AKORDEON ================= -->
+    <div class="cv-accordion">
+        <div class="cv-accordion-header" (click)="toggleSection('educations')">
+            <div class="cv-accordion-title-wrap">
+                <h4 class="admin-card-title">Eğitim</h4>
+                <span class="cv-count-badge">{{ currentCv.educations.length }}</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <button type="button" class="btn btn-secondary" style="padding: 5px 12px; font-size: 0.82rem;" (click)="$event.stopPropagation(); addEducation()">+ Ekle</button>
+                <span style="font-size: 0.9rem; color: var(--text-muted);">{{ openSections['educations'] ? '▾' : '▸' }}</span>
+            </div>
+        </div>
+
+        <div class="cv-accordion-body" *ngIf="openSections['educations']">
+            <div *ngIf="currentCv.educations.length === 0" style="text-align: center; padding: 14px; color: var(--text-muted); font-size: 0.88rem;">
+                Kayıtlı eğitim bilgisi yok.
+            </div>
+
+            <div class="sub-glass-card cv-drag-card"
+                 *ngFor="let edu of currentCv.educations; let i = index; trackBy: trackByFn"
+                 style="padding: 12px 16px; border-radius: 12px; margin-bottom: 10px;"
+                 [class.dragging]="isDragging('educations', i)"
+                 [class.drag-over]="isDragOver('educations', i)"
+                 [attr.draggable]="isEditingCard('educations', i) ? 'false' : 'true'"
+                 (dragstart)="onSectionDragStart($event, 'educations', i)"
+                 (dragover)="onSectionDragOver($event, 'educations', i)"
+                 (dragleave)="onSectionDragLeave('educations')"
+                 (drop)="onSectionDrop($event, 'educations', i)"
+                 (dragend)="onSectionDragEnd('educations')">
+
+                <div *ngIf="!isEditingCard('educations', i)"
+                     (click)="openCardEdit('educations', i)"
+                     style="display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer;">
+                    <div style="display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1;">
+                        <span title="Sırayı değiştirmek için sürükleyin" style="color: var(--text-muted); cursor: grab; display: flex; flex-shrink: 0;">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                                <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
+                                <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
+                                <circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
+                            </svg>
+                        </span>
+                        <div style="min-width: 0;">
+                            <div style="font-weight: 700; font-size: 0.94rem; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                {{ edu.title || '(Bölüm / Derece)' }}
+                            </div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                {{ edu.org || 'Okul belirtilmedi' }} <span *ngIf="edu.date">• {{ edu.date }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 6px; flex-shrink: 0;">
+                        <button type="button" class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.78rem;" (click)="$event.stopPropagation(); openCardEdit('educations', i)">Düzenle</button>
+                        <button type="button" class="btn btn-danger" style="padding: 5px 10px; font-size: 0.78rem;" (click)="$event.stopPropagation(); removeEducation(i)">Sil</button>
+                    </div>
+                </div>
+
+                <div *ngIf="isEditingCard('educations', i)">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <span style="font-size: 0.75rem; color: var(--accent-cyan); font-weight: 800; text-transform: uppercase;">Eğitim #{{ i + 1 }} Düzenleniyor</span>
+                        <div style="display: flex; gap: 6px;">
+                            <button type="button" class="btn btn-primary" style="padding: 5px 12px; font-size: 0.78rem;" (click)="closeCardEdit()">Tamam</button>
+                            <button type="button" class="btn btn-danger" style="padding: 5px 10px; font-size: 0.78rem;" (click)="removeEducation(i)">Kaldır</button>
+                        </div>
+                    </div>
+
+                    <div class="form-double-row">
+                        <div class="form-group">
+                            <label>Bölüm / Derece</label>
+                            <input type="text" name="eduTitle_{{activeFormTab}}_{{i}}" [(ngModel)]="edu.title" required placeholder="Örn: Yazılım Mühendisliği (%100 İngilizce)">
+                        </div>
+                        <div class="form-group">
+                            <label>Okul / Üniversite</label>
+                            <input type="text" name="eduOrg_{{activeFormTab}}_{{i}}" [(ngModel)]="edu.org" required placeholder="Örn: Erciyes Üniversitesi">
+                        </div>
+                    </div>
+
+                    <div class="form-double-row">
+                        <div class="form-group">
+                            <label>Tarih Aralığı</label>
+                            <input type="text" name="eduDate_{{activeFormTab}}_{{i}}" [(ngModel)]="edu.date" required placeholder="Örn: 2022 - 2027">
+                        </div>
+                        <div class="form-group">
+                            <label>Açıklama / GNO (İsteğe bağlı)</label>
+                            <input type="text" name="eduDesc_{{activeFormTab}}_{{i}}" [(ngModel)]="edu.desc" placeholder="Örn: GPA: 3.20/4.00">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= 3. SERTİFİKALAR AKORDEON ================= -->
+    <div class="cv-accordion">
+        <div class="cv-accordion-header" (click)="toggleSection('certificates')">
+            <div class="cv-accordion-title-wrap">
+                <h4 class="admin-card-title">Sertifikalar &amp; Kurslar</h4>
+                <span class="cv-count-badge">{{ currentCv.certificates.length }}</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <button type="button" class="btn btn-secondary" style="padding: 5px 12px; font-size: 0.82rem;" (click)="$event.stopPropagation(); addCertificate()">+ Ekle</button>
+                <span style="font-size: 0.9rem; color: var(--text-muted);">{{ openSections['certificates'] ? '▾' : '▸' }}</span>
+            </div>
+        </div>
+
+        <div class="cv-accordion-body" *ngIf="openSections['certificates']">
+            <div *ngIf="currentCv.certificates.length === 0" style="text-align: center; padding: 14px; color: var(--text-muted); font-size: 0.88rem;">
+                Kayıtlı sertifika yok.
+            </div>
+
+            <div class="sub-glass-card cv-drag-card"
+                 *ngFor="let cert of currentCv.certificates; let i = index; trackBy: trackByFn"
+                 style="padding: 12px 16px; border-radius: 12px; margin-bottom: 10px;"
+                 [class.dragging]="isDragging('certificates', i)"
+                 [class.drag-over]="isDragOver('certificates', i)"
+                 [attr.draggable]="isEditingCard('certificates', i) ? 'false' : 'true'"
+                 (dragstart)="onSectionDragStart($event, 'certificates', i)"
+                 (dragover)="onSectionDragOver($event, 'certificates', i)"
+                 (dragleave)="onSectionDragLeave('certificates')"
+                 (drop)="onSectionDrop($event, 'certificates', i)"
+                 (dragend)="onSectionDragEnd('certificates')">
+
+                <div *ngIf="!isEditingCard('certificates', i)"
+                     (click)="openCardEdit('certificates', i)"
+                     style="display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer;">
+                    <div style="display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1;">
+                        <span title="Sırayı değiştirmek için sürükleyin" style="color: var(--text-muted); cursor: grab; display: flex; flex-shrink: 0;">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                                <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
+                                <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
+                                <circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
+                            </svg>
+                        </span>
+                        <div style="min-width: 0;">
+                            <div style="font-weight: 700; font-size: 0.94rem; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                {{ cert.title || '(Sertifika Adı)' }}
+                            </div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted);" *ngIf="cert.date">
+                                {{ cert.date }}
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 6px; flex-shrink: 0;">
+                        <button type="button" class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.78rem;" (click)="$event.stopPropagation(); openCardEdit('certificates', i)">Düzenle</button>
+                        <button type="button" class="btn btn-danger" style="padding: 5px 10px; font-size: 0.78rem;" (click)="$event.stopPropagation(); removeCertificate(i)">Sil</button>
+                    </div>
+                </div>
+
+                <div *ngIf="isEditingCard('certificates', i)">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <span style="font-size: 0.75rem; color: var(--accent-cyan); font-weight: 800; text-transform: uppercase;">Sertifika #{{ i + 1 }} Düzenleniyor</span>
+                        <div style="display: flex; gap: 6px;">
+                            <button type="button" class="btn btn-primary" style="padding: 5px 12px; font-size: 0.78rem;" (click)="closeCardEdit()">Tamam</button>
+                            <button type="button" class="btn btn-danger" style="padding: 5px 10px; font-size: 0.78rem;" (click)="removeCertificate(i)">Kaldır</button>
+                        </div>
+                    </div>
+
+                    <div class="form-double-row">
+                        <div class="form-group">
+                            <label>Sertifika Adı</label>
+                            <input type="text" name="certTitle_{{activeFormTab}}_{{i}}" [(ngModel)]="cert.title" required placeholder="Örn: AWS Certified Solutions Architect">
+                        </div>
+                        <div class="form-group">
+                            <label>Tarih / Yıl</label>
+                            <input type="text" name="certDate_{{activeFormTab}}_{{i}}" [(ngModel)]="cert.date" required placeholder="Örn: 2024">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= 4. GÖNÜLLÜLÜK AKORDEON ================= -->
+    <div class="cv-accordion">
+        <div class="cv-accordion-header" (click)="toggleSection('volunteering')">
+            <div class="cv-accordion-title-wrap">
+                <h4 class="admin-card-title">Gönüllülük Faaliyetleri</h4>
+                <span class="cv-count-badge">{{ currentCv.volunteering.length }}</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <button type="button" class="btn btn-secondary" style="padding: 5px 12px; font-size: 0.82rem;" (click)="$event.stopPropagation(); addVolunteering()">+ Ekle</button>
+                <span style="font-size: 0.9rem; color: var(--text-muted);">{{ openSections['volunteering'] ? '▾' : '▸' }}</span>
+            </div>
+        </div>
+
+        <div class="cv-accordion-body" *ngIf="openSections['volunteering']">
+            <div *ngIf="currentCv.volunteering.length === 0" style="text-align: center; padding: 14px; color: var(--text-muted); font-size: 0.88rem;">
+                Kayıtlı gönüllülük faaliyeti yok.
+            </div>
+
+            <div class="sub-glass-card cv-drag-card"
+                 *ngFor="let vol of currentCv.volunteering; let i = index; trackBy: trackByFn"
+                 style="padding: 12px 16px; border-radius: 12px; margin-bottom: 10px;"
+                 [class.dragging]="isDragging('volunteering', i)"
+                 [class.drag-over]="isDragOver('volunteering', i)"
+                 [attr.draggable]="isEditingCard('volunteering', i) ? 'false' : 'true'"
+                 (dragstart)="onSectionDragStart($event, 'volunteering', i)"
+                 (dragover)="onSectionDragOver($event, 'volunteering', i)"
+                 (dragleave)="onSectionDragLeave('volunteering')"
+                 (drop)="onSectionDrop($event, 'volunteering', i)"
+                 (dragend)="onSectionDragEnd('volunteering')">
+
+                <div *ngIf="!isEditingCard('volunteering', i)"
+                     (click)="openCardEdit('volunteering', i)"
+                     style="display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer;">
+                    <div style="display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1;">
+                        <span title="Sırayı değiştirmek için sürükleyin" style="color: var(--text-muted); cursor: grab; display: flex; flex-shrink: 0;">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                                <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
+                                <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
+                                <circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
+                            </svg>
+                        </span>
+                        <div style="min-width: 0;">
+                            <div style="font-weight: 700; font-size: 0.94rem; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                {{ vol.title || '(Rol / Başlık)' }}
+                            </div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                {{ vol.org || 'Organizasyon belirtilmedi' }} <span *ngIf="vol.date">• {{ vol.date }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 6px; flex-shrink: 0;">
+                        <button type="button" class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.78rem;" (click)="$event.stopPropagation(); openCardEdit('volunteering', i)">Düzenle</button>
+                        <button type="button" class="btn btn-danger" style="padding: 5px 10px; font-size: 0.78rem;" (click)="$event.stopPropagation(); removeVolunteering(i)">Sil</button>
+                    </div>
+                </div>
+
+                <div *ngIf="isEditingCard('volunteering', i)">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <span style="font-size: 0.75rem; color: var(--accent-cyan); font-weight: 800; text-transform: uppercase;">Faaliyet #{{ i + 1 }} Düzenleniyor</span>
+                        <div style="display: flex; gap: 6px;">
+                            <button type="button" class="btn btn-primary" style="padding: 5px 12px; font-size: 0.78rem;" (click)="closeCardEdit()">Tamam</button>
+                            <button type="button" class="btn btn-danger" style="padding: 5px 10px; font-size: 0.78rem;" (click)="removeVolunteering(i)">Kaldır</button>
+                        </div>
+                    </div>
+
+                    <div class="form-double-row">
+                        <div class="form-group">
+                            <label>Rol / Başlık</label>
+                            <input type="text" name="volTitle_{{activeFormTab}}_{{i}}" [(ngModel)]="vol.title" required placeholder="Örn: Topluluk Mentorluğu">
+                        </div>
+                        <div class="form-group">
+                            <label>Organizasyon</label>
+                            <input type="text" name="volOrg_{{activeFormTab}}_{{i}}" [(ngModel)]="vol.org" required placeholder="Örn: IEEE / GDSC">
+                        </div>
+                    </div>
+
+                    <div class="form-double-row">
+                        <div class="form-group">
+                            <label>Tarih Aralığı</label>
+                            <input type="text" name="volDate_{{activeFormTab}}_{{i}}" [(ngModel)]="vol.date" required placeholder="Örn: 2023 - 2024">
+                        </div>
+                        <div class="form-group">
+                            <label>Detay Açıklaması</label>
+                            <input type="text" name="volDesc_{{activeFormTab}}_{{i}}" [(ngModel)]="vol.desc" required placeholder="Neler yaptınız...">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= 5. YABANCI DİLLER AKORDEON ================= -->
+    <div class="cv-accordion">
+        <div class="cv-accordion-header" (click)="toggleSection('languages')">
+            <div class="cv-accordion-title-wrap">
+                <h4 class="admin-card-title">Yabancı Diller</h4>
+                <span class="cv-count-badge">{{ currentCv.languages.length }}</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <button type="button" class="btn btn-secondary" style="padding: 5px 12px; font-size: 0.82rem;" (click)="$event.stopPropagation(); addLanguage()">+ Ekle</button>
+                <span style="font-size: 0.9rem; color: var(--text-muted);">{{ openSections['languages'] ? '▾' : '▸' }}</span>
+            </div>
+        </div>
+
+        <div class="cv-accordion-body" *ngIf="openSections['languages']">
+            <div *ngIf="currentCv.languages.length === 0" style="text-align: center; padding: 14px; color: var(--text-muted); font-size: 0.88rem;">
+                Kayıtlı dil bilgisi yok.
+            </div>
+
+            <div class="sub-glass-card cv-drag-card"
+                 *ngFor="let lang of currentCv.languages; let i = index; trackBy: trackByFn"
+                 style="padding: 12px 16px; border-radius: 12px; margin-bottom: 10px;"
+                 [class.dragging]="isDragging('languages', i)"
+                 [class.drag-over]="isDragOver('languages', i)"
+                 [attr.draggable]="isEditingCard('languages', i) ? 'false' : 'true'"
+                 (dragstart)="onSectionDragStart($event, 'languages', i)"
+                 (dragover)="onSectionDragOver($event, 'languages', i)"
+                 (dragleave)="onSectionDragLeave('languages')"
+                 (drop)="onSectionDrop($event, 'languages', i)"
+                 (dragend)="onSectionDragEnd('languages')">
+
+                <div *ngIf="!isEditingCard('languages', i)"
+                     (click)="openCardEdit('languages', i)"
+                     style="display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer;">
+                    <div style="display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1;">
+                        <span title="Sırayı değiştirmek için sürükleyin" style="color: var(--text-muted); cursor: grab; display: flex; flex-shrink: 0;">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                                <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
+                                <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
+                                <circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
+                            </svg>
+                        </span>
+                        <div style="min-width: 0;">
+                            <span style="font-weight: 700; font-size: 0.94rem; color: var(--text-primary);">
+                                {{ lang.name || '(Dil Adı)' }}
+                            </span>
+                            <span style="font-size: 0.82rem; color: var(--text-muted); margin-left: 8px;" *ngIf="lang.level">
+                                {{ lang.level }}
+                            </span>
+                            <span style="font-size: 0.78rem; color: var(--accent-cyan); font-weight: 700; margin-left: 8px;" *ngIf="lang.exam || lang.score">
+                                • {{ lang.exam }}{{ lang.exam && lang.score ? ': ' : '' }}{{ lang.score }}
+                            </span>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 6px; flex-shrink: 0;">
+                        <button type="button" class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.78rem;" (click)="$event.stopPropagation(); openCardEdit('languages', i)">Düzenle</button>
+                        <button type="button" class="btn btn-danger" style="padding: 5px 10px; font-size: 0.78rem;" (click)="$event.stopPropagation(); removeLanguage(i)">Sil</button>
+                    </div>
+                </div>
+
+                <div *ngIf="isEditingCard('languages', i)">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <span style="font-size: 0.75rem; color: var(--accent-cyan); font-weight: 800; text-transform: uppercase;">Dil #{{ i + 1 }} Düzenleniyor</span>
+                        <div style="display: flex; gap: 6px;">
+                            <button type="button" class="btn btn-primary" style="padding: 5px 12px; font-size: 0.78rem;" (click)="closeCardEdit()">Tamam</button>
+                            <button type="button" class="btn btn-danger" style="padding: 5px 10px; font-size: 0.78rem;" (click)="removeLanguage(i)">Kaldır</button>
+                        </div>
+                    </div>
+
+                    <div class="form-double-row">
+                        <div class="form-group">
+                            <label>Dil Adı</label>
+                            <input type="text" name="langName_{{activeFormTab}}_{{i}}" [(ngModel)]="lang.name" required placeholder="Örn: İngilizce">
+                        </div>
+                        <div class="form-group">
+                            <label>Seviye</label>
+                            <input type="text" name="langLevel_{{activeFormTab}}_{{i}}" [(ngModel)]="lang.level" required placeholder="Örn: B2-C1">
+                        </div>
+                    </div>
+
+                    <div class="form-double-row">
+                        <div class="form-group">
+                            <label>Sınav (İsteğe bağlı)</label>
+                            <input type="text" name="langExam_{{activeFormTab}}_{{i}}" [(ngModel)]="lang.exam" placeholder="Örn: YDS, IELTS, TOEFL">
+                        </div>
+                        <div class="form-group">
+                            <label>Sonuç / Puan (İsteğe bağlı)</label>
+                            <input type="text" name="langScore_{{activeFormTab}}_{{i}}" [(ngModel)]="lang.score" placeholder="Örn: 66.5">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= 6. CV'DE ÖNE ÇIKAN PROJELER & YAZILAR ================= -->
+    <div class="cv-accordion">
+        <div class="cv-accordion-header" (click)="toggleSection('featured')">
+            <div class="cv-accordion-title-wrap">
+                <h4 class="admin-card-title">CV'de Görünecek Projeler &amp; Yazılar</h4>
+                <span class="cv-count-badge">{{ selectedFeaturedCount }} seçili</span>
+            </div>
+            <span style="font-size: 0.9rem; color: var(--text-muted);">{{ openSections['featured'] ? '▾' : '▸' }}</span>
+        </div>
+
+        <div class="cv-accordion-body" *ngIf="openSections['featured']">
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0 0 12px;">
+                Tıkladığınız projeler ve makaleler anında kaydedilir ve üretilen PDF CV'ye eklenir.
+            </p>
+
+            <!-- Projeler -->
+            <div style="margin-bottom: 16px;">
+                <div style="font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 8px; text-transform: uppercase;">
+                    Projeler ({{ projects.length }})
+                </div>
+                <div *ngIf="projects.length === 0" style="font-size: 0.84rem; color: var(--text-muted);">Kayıtlı proje yok.</div>
+                <div class="cv-picker-grid" *ngIf="projects.length > 0">
+                    <button type="button"
+                            *ngFor="let proj of projects"
+                            class="cv-pick-card"
+                            [class.selected]="proj.isFeaturedInCv"
+                            (click)="toggleProjectCv(proj)">
+                        <div style="min-width: 0;">
+                            <div class="cv-pick-title">{{ proj.title_TR || proj.title_EN || proj.id }}</div>
+                            <div class="cv-pick-meta" *ngIf="proj.tech">{{ proj.tech }}</div>
+                        </div>
+                        <span class="cv-pick-check">✓</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Teknik Yazılar -->
+            <div>
+                <div style="font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 8px; text-transform: uppercase;">
+                    Teknik Yazılar ({{ articles.length }})
+                </div>
+                <div *ngIf="articles.length === 0" style="font-size: 0.84rem; color: var(--text-muted);">Yayında makale yok.</div>
+                <div class="cv-picker-grid" *ngIf="articles.length > 0">
+                    <button type="button"
+                            *ngFor="let art of articles"
+                            class="cv-pick-card"
+                            [class.selected]="art.isFeaturedInCv"
+                            (click)="toggleArticleCv(art)">
+                        <div style="min-width: 0;">
+                            <div class="cv-pick-title">{{ art.title_TR || art.title_EN || art.id }}</div>
+                            <div class="cv-pick-meta" *ngIf="art.date">{{ art.date }}</div>
+                        </div>
+                        <span class="cv-pick-check">✓</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MANUEL PDF YÜKLEME (İsteğe bağlı, kapalı) -->
+    <details class="admin-details-box" style="margin-top: 16px;">
+        <summary>Manuel PDF Yükle ({{ activeFormTab.toUpperCase() }} — isteğe bağlı yedek)</summary>
         <div class="avatar-upload-container">
             <input type="file" (change)="onFileSelected($event, activeFormTab)" accept=".pdf" class="file-input">
             <span *ngIf="isUploading[activeFormTab]" style="font-size: 0.85rem; color: var(--text-secondary);">Yükleniyor...</span>
             <div class="cv-file-info" style="margin-top: 8px;" *ngIf="activeFormTab === 'tr' && profile.cvPdfUrl_TR">
-                <span style="font-size: 0.85rem; color: var(--text-muted);">Mevcut TR PDF: <code>{{ profile.cvPdfUrl_TR }}</code></span>
+                <span style="font-size: 0.82rem; color: var(--text-muted);">Yüklü TR PDF: <code>{{ profile.cvPdfUrl_TR }}</code></span>
             </div>
             <div class="cv-file-info" style="margin-top: 8px;" *ngIf="activeFormTab === 'en' && profile.cvPdfUrl_EN">
-                <span style="font-size: 0.85rem; color: var(--text-muted);">Mevcut EN PDF: <code>{{ profile.cvPdfUrl_EN }}</code></span>
+                <span style="font-size: 0.82rem; color: var(--text-muted);">Yüklü EN PDF: <code>{{ profile.cvPdfUrl_EN }}</code></span>
             </div>
             <div class="cv-file-info" style="margin-top: 8px;" *ngIf="activeFormTab === 'de' && profile.cvPdfUrl_DE">
-                <span style="font-size: 0.85rem; color: var(--text-muted);">Mevcut DE PDF: <code>{{ profile.cvPdfUrl_DE }}</code></span>
+                <span style="font-size: 0.82rem; color: var(--text-muted);">Yüklü DE PDF: <code>{{ profile.cvPdfUrl_DE }}</code></span>
             </div>
         </div>
+    </details>
+
+    <!-- STICKY SAVE BAR -->
+    <div class="admin-sticky-footer">
+        <span class="admin-inline-notice" *ngIf="savedNotice">{{ savedNotice }}</span>
+        <span class="admin-inline-notice is-error" *ngIf="errorNotice">{{ errorNotice }}</span>
+        <button type="submit" class="btn btn-primary" [disabled]="isSaving" style="min-width: 180px; height: 42px; font-weight: 700;">
+            <span>{{ isSaving ? 'Kaydediliyor...' : 'Özgeçmişi Kaydet' }}</span>
+        </button>
     </div>
-
-    <hr class="pane-divider" style="margin: 32px 0;">
-
-    <!-- ================= 1. TECRÜBELER SECTION ================= -->
-    <div class="cv-section-block">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-            <h4 style="color: var(--text-primary); font-weight: 700; font-size: 1.25rem;">Tecrübeler (Work Experiences)</h4>
-            <button type="button" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.85rem;" (click)="addExperience()">+ Tecrübe Ekle</button>
-        </div>
-
-        <div *ngIf="currentCv.experiences.length === 0" style="text-align: center; padding: 20px; color: var(--text-muted); font-size: 0.9rem;">
-            Kayıtlı tecrübe bulunamadı. Yeni bir tecrübe eklemek için "+ Tecrübe Ekle" butonunu kullanın.
-        </div>
-
-        <div class="sub-glass-card cv-drag-card"
-             *ngFor="let exp of currentCv.experiences; let i = index; trackBy: trackByFn"
-             style="padding: 20px; padding-left: 44px; border-radius: 12px; margin-bottom: 16px; position: relative;"
-             [class.dragging]="isDragging('experiences', i)"
-             [class.drag-over]="isDragOver('experiences', i)"
-             draggable="true"
-             (dragstart)="onSectionDragStart('experiences', i)"
-             (dragover)="onSectionDragOver($event, 'experiences', i)"
-             (dragleave)="onSectionDragLeave('experiences')"
-             (drop)="onSectionDrop($event, 'experiences', i)"
-             (dragend)="onSectionDragEnd('experiences')">
-            <!-- Drag Handle -->
-            <span class="cv-card-drag-handle" title="Sırayı değiştirmek için sürükleyin">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="color: var(--text-muted);">
-                    <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
-                    <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
-                    <circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
-                </svg>
-            </span>
-            <button type="button" class="btn btn-danger" style="position: absolute; top: 12px; right: 12px; padding: 4px 8px; font-size: 0.75rem;" (click)="removeExperience(i)">Kaldır</button>
-            <span style="font-size: 0.75rem; color: var(--accent-cyan); font-weight: 800; text-transform: uppercase;">Tecrübe #{{ i + 1 }}</span>
-            
-            <div class="form-double-row" style="margin-top: 12px;">
-                <div class="form-group">
-                    <label>Pozisyon / Başlık</label>
-                    <input type="text" name="expTitle_{{activeFormTab}}_{{i}}" [(ngModel)]="exp.title" required placeholder="Örn: Yazılım Teknolojileri Lideri (Tech Lead)">
-                </div>
-                <div class="form-group">
-                    <label>Şirket / Organizasyon</label>
-                    <input type="text" name="expOrg_{{activeFormTab}}_{{i}}" [(ngModel)]="exp.org" required placeholder="Örn: Platar Tech, İstanbul">
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label>Tarih Aralığı</label>
-                <input type="text" name="expDate_{{activeFormTab}}_{{i}}" [(ngModel)]="exp.date" required placeholder="Örn: 2023 - Günümüz">
-            </div>
-
-            <!-- Experience Bullets -->
-            <div class="form-group" style="margin-top: 16px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                    <label style="margin: 0;">Yapılan İşler & Başarılar (Maddeler halinde)</label>
-                    <button type="button" class="btn btn-secondary" style="padding: 2px 8px; font-size: 0.75rem;" (click)="addBullet(exp)">+ Madde Ekle</button>
-                </div>
-                <div *ngFor="let bullet of exp.bullets; let bi = index; trackBy: trackByFn" style="display: flex; gap: 8px; margin-bottom: 8px; align-items: center;">
-                    <input type="text" name="expBullet_{{activeFormTab}}_{{i}}_{{bi}}" [(ngModel)]="exp.bullets[bi]" style="flex: 1; margin: 0;" placeholder="Detay maddesi...">
-                    <button type="button" class="btn btn-danger" style="padding: 8px 12px; margin: 0;" (click)="removeBullet(exp, bi)">×</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <hr class="pane-divider" style="margin: 32px 0;">
-
-    <!-- ================= 2. EĞİTİM SECTION ================= -->
-    <div class="cv-section-block">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-            <h4 style="color: var(--text-primary); font-weight: 700; font-size: 1.25rem;">Eğitim (Education)</h4>
-            <button type="button" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.85rem;" (click)="addEducation()">+ Eğitim Ekle</button>
-        </div>
-
-        <div *ngIf="currentCv.educations.length === 0" style="text-align: center; padding: 20px; color: var(--text-muted); font-size: 0.9rem;">
-            Kayıtlı eğitim bilgisi bulunamadı.
-        </div>
-
-        <div class="sub-glass-card cv-drag-card"
-             *ngFor="let edu of currentCv.educations; let i = index; trackBy: trackByFn"
-             style="padding: 20px; padding-left: 44px; border-radius: 12px; margin-bottom: 16px; position: relative;"
-             [class.dragging]="isDragging('educations', i)"
-             [class.drag-over]="isDragOver('educations', i)"
-             draggable="true"
-             (dragstart)="onSectionDragStart('educations', i)"
-             (dragover)="onSectionDragOver($event, 'educations', i)"
-             (dragleave)="onSectionDragLeave('educations')"
-             (drop)="onSectionDrop($event, 'educations', i)"
-             (dragend)="onSectionDragEnd('educations')">
-            <span class="cv-card-drag-handle" title="Sırayı değiştirmek için sürükleyin">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="color: var(--text-muted);">
-                    <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
-                    <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
-                    <circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
-                </svg>
-            </span>
-            <button type="button" class="btn btn-danger" style="position: absolute; top: 12px; right: 12px; padding: 4px 8px; font-size: 0.75rem;" (click)="removeEducation(i)">Kaldır</button>
-            <span style="font-size: 0.75rem; color: var(--accent-cyan); font-weight: 800; text-transform: uppercase;">Eğitim #{{ i + 1 }}</span>
-            
-            <div class="form-double-row" style="margin-top: 12px;">
-                <div class="form-group">
-                    <label>Bölüm / Derece</label>
-                    <input type="text" name="eduTitle_{{activeFormTab}}_{{i}}" [(ngModel)]="edu.title" required placeholder="Örn: Bilgisayar Mühendisliği Lisans Derecesi (B.Sc.)">
-                </div>
-                <div class="form-group">
-                    <label>Okul / Üniversite</label>
-                    <input type="text" name="eduOrg_{{activeFormTab}}_{{i}}" [(ngModel)]="edu.org" required placeholder="Örn: İstanbul Teknik Üniversitesi, İstanbul">
-                </div>
-            </div>
-
-            <div class="form-double-row">
-                <div class="form-group">
-                    <label>Tarih Aralığı</label>
-                    <input type="text" name="eduDate_{{activeFormTab}}_{{i}}" [(ngModel)]="edu.date" required placeholder="Örn: 2012 - 2017">
-                </div>
-                <div class="form-group">
-                    <label>Açıklama (İsteğe bağlı)</label>
-                    <input type="text" name="eduDesc_{{activeFormTab}}_{{i}}" [(ngModel)]="edu.desc" placeholder="Eğitim detayları...">
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <hr class="pane-divider" style="margin: 32px 0;">
-
-    <!-- ================= 3. SERTİFİKALAR SECTION ================= -->
-    <div class="cv-section-block">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-            <h4 style="color: var(--text-primary); font-weight: 700; font-size: 1.25rem;">Sertifikalar & Kurslar</h4>
-            <button type="button" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.85rem;" (click)="addCertificate()">+ Sertifika Ekle</button>
-        </div>
-
-        <div *ngIf="currentCv.certificates.length === 0" style="text-align: center; padding: 20px; color: var(--text-muted); font-size: 0.9rem;">
-            Kayıtlı sertifika bulunamadı.
-        </div>
-
-        <div class="sub-glass-card cv-drag-card"
-             *ngFor="let cert of currentCv.certificates; let i = index; trackBy: trackByFn"
-             style="padding: 20px; padding-left: 44px; border-radius: 12px; margin-bottom: 16px; position: relative;"
-             [class.dragging]="isDragging('certificates', i)"
-             [class.drag-over]="isDragOver('certificates', i)"
-             draggable="true"
-             (dragstart)="onSectionDragStart('certificates', i)"
-             (dragover)="onSectionDragOver($event, 'certificates', i)"
-             (dragleave)="onSectionDragLeave('certificates')"
-             (drop)="onSectionDrop($event, 'certificates', i)"
-             (dragend)="onSectionDragEnd('certificates')">
-            <span class="cv-card-drag-handle" title="Sırayı değiştirmek için sürükleyin">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="color: var(--text-muted);">
-                    <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
-                    <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
-                    <circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
-                </svg>
-            </span>
-            <button type="button" class="btn btn-danger" style="position: absolute; top: 12px; right: 12px; padding: 4px 8px; font-size: 0.75rem;" (click)="removeCertificate(i)">Kaldır</button>
-            <span style="font-size: 0.75rem; color: var(--accent-cyan); font-weight: 800; text-transform: uppercase;">Sertifika #{{ i + 1 }}</span>
-            
-            <div class="form-double-row" style="margin-top: 12px;">
-                <div class="form-group">
-                    <label>Sertifika Adı</label>
-                    <input type="text" name="certTitle_{{activeFormTab}}_{{i}}" [(ngModel)]="cert.title" required placeholder="Örn: AWS Certified Solutions Architect">
-                </div>
-                <div class="form-group">
-                    <label>Tarih / Yıl</label>
-                    <input type="text" name="certDate_{{activeFormTab}}_{{i}}" [(ngModel)]="cert.date" required placeholder="Örn: 2024">
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <hr class="pane-divider" style="margin: 32px 0;">
-
-    <!-- ================= 4. GÖNÜLLÜLÜK SECTION ================= -->
-    <div class="cv-section-block">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-            <h4 style="color: var(--text-primary); font-weight: 700; font-size: 1.25rem;">Gönüllülük Faaliyetleri</h4>
-            <button type="button" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.85rem;" (click)="addVolunteering()">+ Faaliyet Ekle</button>
-        </div>
-
-        <div *ngIf="currentCv.volunteering.length === 0" style="text-align: center; padding: 20px; color: var(--text-muted); font-size: 0.9rem;">
-            Kayıtlı gönüllülük faaliyeti bulunamadı.
-        </div>
-
-        <div class="sub-glass-card cv-drag-card"
-             *ngFor="let vol of currentCv.volunteering; let i = index; trackBy: trackByFn"
-             style="padding: 20px; padding-left: 44px; border-radius: 12px; margin-bottom: 16px; position: relative;"
-             [class.dragging]="isDragging('volunteering', i)"
-             [class.drag-over]="isDragOver('volunteering', i)"
-             draggable="true"
-             (dragstart)="onSectionDragStart('volunteering', i)"
-             (dragover)="onSectionDragOver($event, 'volunteering', i)"
-             (dragleave)="onSectionDragLeave('volunteering')"
-             (drop)="onSectionDrop($event, 'volunteering', i)"
-             (dragend)="onSectionDragEnd('volunteering')">
-            <span class="cv-card-drag-handle" title="Sırayı değiştirmek için sürükleyin">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="color: var(--text-muted);">
-                    <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
-                    <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
-                    <circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
-                </svg>
-            </span>
-            <button type="button" class="btn btn-danger" style="position: absolute; top: 12px; right: 12px; padding: 4px 8px; font-size: 0.75rem;" (click)="removeVolunteering(i)">Kaldır</button>
-            <span style="font-size: 0.75rem; color: var(--accent-cyan); font-weight: 800; text-transform: uppercase;">Faaliyet #{{ i + 1 }}</span>
-            
-            <div class="form-double-row" style="margin-top: 12px;">
-                <div class="form-group">
-                    <label>Rol / Başlık</label>
-                    <input type="text" name="volTitle_{{activeFormTab}}_{{i}}" [(ngModel)]="vol.title" required placeholder="Örn: Açık Kaynak Kod Mentorluğu & Topluluk Liderliği">
-                </div>
-                <div class="form-group">
-                    <label>Organizasyon</label>
-                    <input type="text" name="volOrg_{{activeFormTab}}_{{i}}" [(ngModel)]="vol.org" required placeholder="Örn: KodAkademi Topluluğu, Çevrimiçi">
-                </div>
-            </div>
-
-            <div class="form-double-row">
-                <div class="form-group">
-                    <label>Tarih Aralığı</label>
-                    <input type="text" name="volDate_{{activeFormTab}}_{{i}}" [(ngModel)]="vol.date" required placeholder="Örn: 2022 - Günümüz">
-                </div>
-                <div class="form-group">
-                    <label>Detay Açıklaması</label>
-                    <input type="text" name="volDesc_{{activeFormTab}}_{{i}}" [(ngModel)]="vol.desc" required placeholder="Neler yaptınız...">
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <hr class="pane-divider" style="margin: 32px 0;">
-
-    <!-- ================= 5. DİLLER SECTION ================= -->
-    <div class="cv-section-block">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-            <h4 style="color: var(--text-primary); font-weight: 700; font-size: 1.25rem;">Yabancı Diller</h4>
-            <button type="button" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.85rem;" (click)="addLanguage()">+ Dil Ekle</button>
-        </div>
-
-        <div *ngIf="currentCv.languages.length === 0" style="text-align: center; padding: 20px; color: var(--text-muted); font-size: 0.9rem;">
-            Kayıtlı dil bilgisi bulunamadı.
-        </div>
-
-        <div class="sub-glass-card cv-drag-card"
-             *ngFor="let lang of currentCv.languages; let i = index; trackBy: trackByFn"
-             style="padding: 20px; padding-left: 44px; border-radius: 12px; margin-bottom: 16px; position: relative;"
-             [class.dragging]="isDragging('languages', i)"
-             [class.drag-over]="isDragOver('languages', i)"
-             draggable="true"
-             (dragstart)="onSectionDragStart('languages', i)"
-             (dragover)="onSectionDragOver($event, 'languages', i)"
-             (dragleave)="onSectionDragLeave('languages')"
-             (drop)="onSectionDrop($event, 'languages', i)"
-             (dragend)="onSectionDragEnd('languages')">
-            <span class="cv-card-drag-handle" title="Sırayı değiştirmek için sürükleyin">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="color: var(--text-muted);">
-                    <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
-                    <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
-                    <circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
-                </svg>
-            </span>
-            <button type="button" class="btn btn-danger" style="position: absolute; top: 12px; right: 12px; padding: 4px 8px; font-size: 0.75rem;" (click)="removeLanguage(i)">Kaldır</button>
-            <span style="font-size: 0.75rem; color: var(--accent-cyan); font-weight: 800; text-transform: uppercase;">Dil #{{ i + 1 }}</span>
-            
-            <div class="form-double-row" style="margin-top: 12px;">
-                <div class="form-group" style="flex: 2;">
-                    <label>Dil Adı</label>
-                    <input type="text" name="langName_{{activeFormTab}}_{{i}}" [(ngModel)]="lang.name" required placeholder="Örn: İngilizce">
-                </div>
-                <div class="form-group" style="flex: 2;">
-                    <label>Seviye Etiketi</label>
-                    <input type="text" name="langLevel_{{activeFormTab}}_{{i}}" [(ngModel)]="lang.level" required placeholder="Örn: İleri Düzey / Profesyonel">
-                </div>
-                <div class="form-group" style="flex: 1;">
-                    <label>Yüzde (10-100)</label>
-                    <input type="number" name="langPct_{{activeFormTab}}_{{i}}" [(ngModel)]="lang.percentage" required min="10" max="100">
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Submit Button -->
-    <button type="submit" class="btn btn-primary submit-btn" [disabled]="isSaving" style="margin-top: 32px;">
-        <span *ngIf="!isSaving">Özgeçmiş Bilgilerini Kaydet</span>
-        <span *ngIf="isSaving">Kaydediliyor...</span>
-    </button>
 </form>

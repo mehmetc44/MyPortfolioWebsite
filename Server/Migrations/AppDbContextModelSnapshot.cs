@@ -17,7 +17,7 @@ namespace Server.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.8")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -64,6 +64,9 @@ namespace Server.Migrations
                         .HasColumnType("text");
 
                     b.Property<bool>("IsDraft")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsFeaturedInCv")
                         .HasColumnType("boolean");
 
                     b.Property<int>("OrderIndex")
@@ -169,6 +172,18 @@ namespace Server.Migrations
                     b.Property<string>("Bio_TR")
                         .HasColumnType("text");
 
+                    b.Property<string>("CvEmail")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CvLocation_DE")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CvLocation_EN")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CvLocation_TR")
+                        .HasColumnType("text");
+
                     b.Property<string>("CvPdfUrl_DE")
                         .HasColumnType("text");
 
@@ -176,6 +191,18 @@ namespace Server.Migrations
                         .HasColumnType("text");
 
                     b.Property<string>("CvPdfUrl_TR")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CvPhone")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CvSummary_DE")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CvSummary_EN")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CvSummary_TR")
                         .HasColumnType("text");
 
                     b.Property<string>("CvText_DE")
@@ -300,6 +327,9 @@ namespace Server.Migrations
                     b.Property<string>("ImagesJson")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<bool>("IsFeaturedInCv")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("OrderIndex")
                         .HasColumnType("integer");

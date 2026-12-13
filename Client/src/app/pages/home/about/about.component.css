@@ -305,33 +305,37 @@ body.dark-theme .about-section-title {
 }
 
 .lang-row {
-    display: grid;
-    grid-template-columns: 80px 1fr 100px;
+    display: flex;
+    justify-content: flex-start;
     align-items: center;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 8px 14px;
 }
 
 .lang-label {
-    font-size: 0.9rem;
+    font-size: 0.92rem;
     font-weight: 700;
+    color: var(--accent-navy);
+    min-width: 90px;
+}
+
+.lang-meta-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.lang-exam-badge {
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(11, 26, 48, 0.08);
     color: var(--accent-navy);
 }
 
-.lang-meter-container {
-    height: 5px;
-    background: #cbd5e1;
-    border-radius: 10px;
-    overflow: hidden;
-}
-
-.lang-meter-fill {
-    height: 100%;
-    background: var(--accent-navy);
-    border-radius: 10px;
-}
-
 .lang-status {
-    font-size: 0.8rem;
+    font-size: 0.82rem;
     color: var(--text-secondary);
     font-weight: 600;
     text-align: right;

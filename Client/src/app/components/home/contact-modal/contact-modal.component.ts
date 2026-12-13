@@ -21,24 +21,25 @@ export class ContactModalComponent {
   email = '';
   message = '';
 
+  isDownloadingCv = false;
+  cvError = '';
+
   constructor(private localizationService: LocalizationService, private dataService: DataService) {}
 
   get cvPath(): string {
     const lang = this.localizationService.getLanguage();
-    const profile = this.dataService.getProfile();
-    if (!profile) return `assets/cv_${lang}.pdf`;
+    return `${this.dataService.apiBaseUrl}/api/cv/download?lang=${lang}`;
+  }
 
-    let path = '';
-    if (lang === 'tr') path = profile.cvPdfUrl_TR || '';
-    else if (lang === 'en') path = profile.cvPdfUrl_EN || '';
-    else if (lang === 'de') path = profile.cvPdfUrl_DE || '';
-
-    if (!path) return `assets/cv_${lang}.pdf`;
-
-    if (path.startsWith('http') || path.startsWith('assets/')) {
-      return path;
+  async downloadCv() {
+    this.cvError = '';
+    this.isDownloadingCv = true;
+    const lang = this.localizationService.getLanguage() as 'tr' | 'en' | 'de';
+    const res = await this.dataService.fetchCvPdf(lang, false);
+    this.isDownloadingCv = false;
+    if (!res.ok) {
+      this.cvError = res.error || 'CV PDF oluşturulamadı.';
     }
-    return `${this.dataService.apiBaseUrl}/${path}`;
   }
 
   isSubmitting = false;
@@ -53,6 +54,7 @@ export class ContactModalComponent {
       this.message = '';
       this.isSubmitting = false;
       this.isSuccess = false;
+      this.cvError = '';
     }, 300);
   }
 

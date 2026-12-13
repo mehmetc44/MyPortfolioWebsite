@@ -16,6 +16,8 @@ import { LocalizationService } from '../../../shared/services/localization.servi
 export class AboutComponent implements OnInit {
   selectedCvLang: 'tr' | 'en' | 'de' = 'tr';
   isCvLangDropdownOpen = false;
+  isDownloadingCv = false;
+  cvError = '';
 
   toggleCvLangDropdown(event?: Event) {
     if (event) {
@@ -59,22 +61,40 @@ export class AboutComponent implements OnInit {
   }
 
   getCvDownloadUrl(lang: 'tr' | 'en' | 'de'): string {
-    if (!this.profile) return '#';
-    let path = '';
-    if (lang === 'tr') path = this.profile.cvPdfUrl_TR || '';
-    else if (lang === 'en') path = this.profile.cvPdfUrl_EN || '';
-    else if (lang === 'de') path = this.profile.cvPdfUrl_DE || '';
+    return `${this.dataService.apiBaseUrl}/api/cv/download?lang=${lang}`;
+  }
 
-    if (!path) return `assets/cv_${lang}.pdf`;
-
-    if (path.startsWith('http') || path.startsWith('assets/')) {
-      return path;
+  async downloadCv() {
+    this.cvError = '';
+    this.isDownloadingCv = true;
+    const res = await this.dataService.fetchCvPdf(this.selectedCvLang, false);
+    this.isDownloadingCv = false;
+    if (!res.ok) {
+      this.cvError = res.error || 'CV PDF oluşturulamadı.';
     }
-    return `${this.dataService.apiBaseUrl}/${path}`;
   }
 
   get activeLanguage(): string {
     return this.localizationService.getLanguage();
+  }
+
+  formatEducationDesc(desc?: string): string {
+    if (!desc) return '';
+    const trimmed = desc.trim();
+    const normalized = trimmed.replace(',', '.');
+    if (/^\d+(\.\d+)?$/.test(normalized)) {
+      const val = parseFloat(normalized);
+      const lang = this.activeLanguage;
+      if (val <= 4.0) {
+        const label = lang === 'en' ? 'GPA' : (lang === 'de' ? 'Note' : 'GANO');
+        return `${label}: ${trimmed} / 4.00`;
+      }
+      if (val <= 100.0) {
+        const label = lang === 'en' ? 'Grade' : (lang === 'de' ? 'Abschlussnote' : 'Diploma Notu');
+        return `${label}: ${trimmed} / 100`;
+      }
+    }
+    return trimmed;
   }
 
   constructor(

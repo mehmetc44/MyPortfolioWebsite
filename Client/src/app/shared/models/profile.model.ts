@@ -56,6 +56,15 @@ export interface RawProfile {
   motto_EN?: string;
   motto_DE?: string;
   isOpenToOffers?: boolean;
+
+  cvEmail?: string;
+  cvPhone?: string;
+  cvLocation_TR?: string;
+  cvLocation_EN?: string;
+  cvLocation_DE?: string;
+  cvSummary_TR?: string;
+  cvSummary_EN?: string;
+  cvSummary_DE?: string;
 }
 
 export interface ContactMessage {
@@ -96,7 +105,9 @@ export interface CvItemVolunteering {
 export interface CvItemLanguage {
   name: string;
   level: string;
-  percentage: number;
+  exam?: string;
+  score?: string;
+  percentage?: number;
 }
 
 export interface CvStructuredData {

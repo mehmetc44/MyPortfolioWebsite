@@ -61,6 +61,7 @@ namespace Server.CQRS.Articles
             existing.DetailText_EN = updatedArticle.DetailText_EN;
             existing.DetailText_DE = updatedArticle.DetailText_DE;
             existing.IsDraft = updatedArticle.IsDraft;
+            existing.IsFeaturedInCv = updatedArticle.IsFeaturedInCv;
 
             var newImages = ExtractImageUrls(updatedArticle.DetailText_TR, updatedArticle.DetailText_EN, updatedArticle.DetailText_DE, updatedArticle.ImageUrl);
 

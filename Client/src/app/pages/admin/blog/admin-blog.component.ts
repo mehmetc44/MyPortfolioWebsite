@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { marked } from 'marked';
 import { DataService, RawArticle } from '../../../shared/services/data.service';
+import { AdminCategoriesComponent } from '../categories/admin-categories.component';
 import { parseMarkdownToHtml } from '../../../shared/helpers/markdown-parser.helper';
 import mermaid from 'mermaid';
 import * as Prism from 'prismjs';
@@ -22,7 +23,7 @@ import 'prismjs/components/prism-markup';
 @Component({
   selector: 'app-admin-blog',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, AdminCategoriesComponent],
   templateUrl: './admin-blog.component.html',
   styleUrls: ['../admin.component.css']
 })
@@ -40,6 +41,7 @@ export class AdminBlogComponent implements OnInit {
 
   isPublishingToMedium = false;
   isUploadingImage = false;
+  isCategoriesModalOpen = false;
 
   // Drag & Drop state
   dragIndex: number | null = null;
@@ -73,6 +75,15 @@ export class AdminBlogComponent implements OnInit {
 
   async loadArticles() {
     this.articles = await this.dataService.getRawArticles();
+    this.categories = await this.dataService.getCategories();
+  }
+
+  openCategoriesModal() {
+    this.isCategoriesModalOpen = true;
+  }
+
+  async closeCategoriesModal() {
+    this.isCategoriesModalOpen = false;
     this.categories = await this.dataService.getCategories();
   }
 

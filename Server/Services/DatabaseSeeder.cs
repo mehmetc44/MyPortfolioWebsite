@@ -31,10 +31,11 @@ namespace Server.Services
 
         private void SeedCategories()
         {
+            // Kategoriler yalnızca tablo boşsa varsayılanlarla doldurulur.
+            // Panelden yapılan düzenlemeler yeniden başlatmada korunur.
             if (_db.Categories.Any())
             {
-                _db.Categories.RemoveRange(_db.Categories);
-                _db.SaveChanges();
+                return;
             }
 
             var sw = new CategoryEntity { Id = "software-engineering", Name_EN = "Software Engineering", Name_TR = "Yazılım Mühendisliği", Name_DE = "Software-Engineering", IsSubCategory = false, ParentId = null };

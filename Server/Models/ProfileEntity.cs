@@ -38,5 +38,15 @@ namespace Server.Models
         public string? Motto_DE { get; set; }
 
         public bool IsOpenToOffers { get; set; }
+
+        // CV-specific contact & summary fields (used by PDF generator)
+        public string? CvEmail { get; set; }
+        public string? CvPhone { get; set; }
+        public string? CvLocation_TR { get; set; }
+        public string? CvLocation_EN { get; set; }
+        public string? CvLocation_DE { get; set; }
+        public string? CvSummary_TR { get; set; }
+        public string? CvSummary_EN { get; set; }
+        public string? CvSummary_DE { get; set; }
     }
 }
