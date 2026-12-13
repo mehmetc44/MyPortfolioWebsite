@@ -1,17 +1,12 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { DataService, Profile } from '../../shared/services/data.service';
-import { AdminOverviewComponent } from './overview/admin-overview.component';
-import { AdminProfileComponent } from './profile/admin-profile.component';
+import { AdminProfileCvComponent } from './profile-cv/admin-profile-cv.component';
 import { AdminProjectsComponent } from './projects/admin-projects.component';
 import { AdminBlogComponent } from './blog/admin-blog.component';
 import { AdminMessagesComponent } from './messages/admin-messages.component';
-import { AdminCvComponent } from './cv/admin-cv.component';
-import { AdminSkillsComponent } from './skills/admin-skills.component';
 import { AdminAccountComponent } from './account/admin-account.component';
-import { AdminCategoriesComponent } from './categories/admin-categories.component';
 
 @Component({
   selector: 'app-admin',
@@ -19,21 +14,17 @@ import { AdminCategoriesComponent } from './categories/admin-categories.componen
   imports: [
     CommonModule,
     FormsModule,
-    AdminOverviewComponent,
-    AdminProfileComponent,
+    AdminProfileCvComponent,
     AdminProjectsComponent,
     AdminBlogComponent,
     AdminMessagesComponent,
-    AdminCvComponent,
-    AdminSkillsComponent,
-    AdminAccountComponent,
-    AdminCategoriesComponent
+    AdminAccountComponent
   ],
   templateUrl: './admin.component.html',
   styleUrls: ['./admin.component.css']
 })
 export class AdminComponent implements OnInit {
-  activeTab = 'panelOverview';
+  activeTab = 'panelMessages';
   loginData = { username: '', password: '' };
   isLoggingIn = false;
   errorMessage = '';
@@ -116,7 +107,7 @@ export class AdminComponent implements OnInit {
 
   async onLogout() {
     await this.dataService.logout();
-    this.activeTab = 'panelOverview';
+    this.activeTab = 'panelMessages';
   }
 
   get unreadMessagesCount(): number {

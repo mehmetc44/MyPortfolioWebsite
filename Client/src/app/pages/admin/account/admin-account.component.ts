@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DataService } from '../../../shared/services/data.service';
@@ -11,6 +11,8 @@ import { DataService } from '../../../shared/services/data.service';
   styleUrls: ['./admin-account.component.css']
 })
 export class AdminAccountComponent implements OnInit {
+  @Output() logout = new EventEmitter<void>();
+
   username = '';
   currentPassword = '';
   newPassword = '';

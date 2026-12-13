@@ -6,10 +6,15 @@
             <h3 class="pane-main-title">Blog Yönetimi</h3>
             <div class="title-decorator-line"></div>
         </div>
-        <button class="btn btn-primary btn-add-new" (click)="openNewArticleModal()">
-            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" fill="none" class="btn-icon-left"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-            <span>Yeni Makale Ekle</span>
-        </button>
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <button type="button" class="btn btn-secondary" (click)="openCategoriesModal()">
+                <span>Kategoriler</span>
+            </button>
+            <button class="btn btn-primary btn-add-new" (click)="openNewArticleModal()">
+                <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" fill="none" class="btn-icon-left"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                <span>Yeni Makale Ekle</span>
+            </button>
+        </div>
     </div>
 
     <!-- Articles list Table layout -->
@@ -389,4 +394,15 @@
             <button type="submit" class="btn btn-primary">Makaleyi Kaydet</button>
         </div>
     </form>
+</div>
+
+<!-- BLOG CATEGORIES MODAL -->
+<div class="admin-modal-backdrop" *ngIf="isCategoriesModalOpen" (click)="closeCategoriesModal()">
+    <div class="admin-modal-dialog glass-card" (click)="$event.stopPropagation()">
+        <div class="admin-modal-header">
+            <span style="font-weight: 700; font-size: 0.95rem; color: var(--text-secondary);">Blog Kategorileri</span>
+            <button type="button" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.85rem;" (click)="closeCategoriesModal()">Kapat ✕</button>
+        </div>
+        <app-admin-categories></app-admin-categories>
+    </div>
 </div>

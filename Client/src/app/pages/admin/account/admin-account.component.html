@@ -67,4 +67,13 @@
             <span *ngIf="isSaving">Kaydediliyor...</span>
         </button>
     </form>
+
+    <div style="margin-top: 36px; border-top: 1px solid var(--border-color); padding-top: 24px; max-width: 600px;">
+        <h4 style="font-size: 1.05rem; font-weight: 700; color: var(--text-primary); margin-bottom: 8px;">Oturum</h4>
+        <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 16px;">Yönetim panelindeki aktif oturumunuzu sonlandırın.</p>
+        <button type="button" (click)="logout.emit()" class="btn btn-danger" style="display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; font-weight: 700;">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" fill="none"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+            <span>Güvenli Çıkış</span>
+        </button>
+    </div>
 </div>
