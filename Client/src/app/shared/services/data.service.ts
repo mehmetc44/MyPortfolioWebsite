@@ -874,7 +874,7 @@ export class DataService {
       } else {
         const disposition = res.headers.get('content-disposition') || '';
         const match = disposition.match(/filename="?([^";]+)"?/i);
-        const fileName = match?.[1] || `CV_${lang.toUpperCase()}.pdf`;
+        const fileName = match?.[1] || `001_Mehmet_Cakmak_CV_${lang.toUpperCase()}.pdf`;
 
         const a = document.createElement('a');
         a.href = blobUrl;

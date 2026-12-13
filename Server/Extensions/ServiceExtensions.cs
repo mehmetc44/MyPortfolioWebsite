@@ -91,6 +91,7 @@ namespace Server.Extensions
                     })
                     .AllowAnyMethod()
                     .AllowAnyHeader()
+                    .WithExposedHeaders("Content-Disposition")
                     .AllowCredentials();
                 });
             });
