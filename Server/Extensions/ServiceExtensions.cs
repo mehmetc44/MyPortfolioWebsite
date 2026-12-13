@@ -67,6 +67,7 @@ namespace Server.Extensions
             services.AddScoped<IFileService, SupabaseStorageService>();
             services.AddScoped<IEmailService, EmailService>();
             services.AddScoped<ICvPdfGeneratorService, CvPdfGeneratorService>();
+            services.AddScoped<IAiTranslationService, AiTranslationService>();
 
             // Database seeding service
             services.AddScoped<IDatabaseSeeder, DatabaseSeeder>();

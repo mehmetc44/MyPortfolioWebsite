@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DataService, RawProfile } from '../../../shared/services/data.service';
+import { AiSessionService } from '../../../shared/services/ai-session.service';
 import { 
   CvStructuredData, 
   CvItemExperience, 
@@ -24,6 +25,7 @@ export class AdminCvComponent implements OnInit {
   isUploading = { tr: false, en: false, de: false };
   isSaving = false;
   isGeneratingPdf = false;
+  isTranslating = false;
   savedNotice = '';
   errorNotice = '';
 
@@ -52,7 +54,54 @@ export class AdminCvComponent implements OnInit {
     languages:     { dragIndex: null, dragOverIndex: null },
   };
 
-  constructor(private dataService: DataService) {}
+  constructor(private dataService: DataService, private aiSession: AiSessionService) {}
+
+  async translateFromTr() {
+    if (!this.profile || this.activeFormTab === 'tr' || this.isTranslating) return;
+
+    const targetLang = this.activeFormTab;
+    this.savedNotice = '';
+    this.errorNotice = '';
+    this.isTranslating = true;
+
+    const payload = {
+      cvSummary: this.profile.cvSummary_TR || '',
+      cv: this.cvTR
+    };
+
+    const res = await this.aiSession.translate('cv', targetLang, payload);
+    this.isTranslating = false;
+
+    if (res.cancelled) return;
+
+    if (!res.ok || !res.data || !res.data.cv) {
+      this.errorNotice = res.error || 'Çeviri sırasında bir hata oluştu.';
+      return;
+    }
+
+    const translatedCv: CvStructuredData = {
+      experiences: Array.isArray(res.data.cv.experiences) ? res.data.cv.experiences : [],
+      educations: Array.isArray(res.data.cv.educations) ? res.data.cv.educations : [],
+      certificates: Array.isArray(res.data.cv.certificates) ? res.data.cv.certificates : [],
+      volunteering: Array.isArray(res.data.cv.volunteering) ? res.data.cv.volunteering : [],
+      languages: Array.isArray(res.data.cv.languages) ? res.data.cv.languages : []
+    };
+
+    if (targetLang === 'en') {
+      this.cvEN = translatedCv;
+      if (typeof res.data.cvSummary === 'string') {
+        this.profile.cvSummary_EN = res.data.cvSummary;
+      }
+    } else {
+      this.cvDE = translatedCv;
+      if (typeof res.data.cvSummary === 'string') {
+        this.profile.cvSummary_DE = res.data.cvSummary;
+      }
+    }
+
+    this.savedNotice = `${targetLang.toUpperCase()} çevirisi tamamlandı, kontrol edip Özgeçmişi Kaydet'e basın.`;
+    setTimeout(() => { this.savedNotice = ''; }, 5000);
+  }
 
   async ngOnInit() {
     await this.loadProfile();

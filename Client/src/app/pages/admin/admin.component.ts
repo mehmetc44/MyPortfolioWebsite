@@ -2,11 +2,13 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DataService, Profile } from '../../shared/services/data.service';
+import { AiSessionService } from '../../shared/services/ai-session.service';
 import { AdminProfileCvComponent } from './profile-cv/admin-profile-cv.component';
 import { AdminProjectsComponent } from './projects/admin-projects.component';
 import { AdminBlogComponent } from './blog/admin-blog.component';
 import { AdminMessagesComponent } from './messages/admin-messages.component';
 import { AdminAccountComponent } from './account/admin-account.component';
+import { AiConnectModalComponent } from './components/ai-connect-modal.component';
 
 @Component({
   selector: 'app-admin',
@@ -18,7 +20,8 @@ import { AdminAccountComponent } from './account/admin-account.component';
     AdminProjectsComponent,
     AdminBlogComponent,
     AdminMessagesComponent,
-    AdminAccountComponent
+    AdminAccountComponent,
+    AiConnectModalComponent
   ],
   templateUrl: './admin.component.html',
   styleUrls: ['./admin.component.css']
@@ -67,7 +70,7 @@ export class AdminComponent implements OnInit {
     return this.dataService.isAuthenticated;
   }
 
-  constructor(private dataService: DataService) {}
+  constructor(private dataService: DataService, private aiSession: AiSessionService) {}
 
   async ngOnInit() {
     await this.dataService.checkAuthStatus();
@@ -106,6 +109,7 @@ export class AdminComponent implements OnInit {
   }
 
   async onLogout() {
+    this.aiSession.clear();
     await this.dataService.logout();
     this.activeTab = 'panelMessages';
   }

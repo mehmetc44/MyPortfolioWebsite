@@ -668,7 +668,7 @@ export class DataService {
     }
   }
 
-  private getAuthHeaders(includeJsonContentType = false): Record<string, string> {
+  public getAuthHeaders(includeJsonContentType = false): Record<string, string> {
     const token = typeof window !== 'undefined' ? (localStorage.getItem('admin_token') || '') : '';
     const headers: Record<string, string> = {
       'X-Admin-Token': token

@@ -88,10 +88,20 @@
                 <h4 class="admin-card-title">Profil Metinleri</h4>
                 <p class="admin-card-subtitle">Seçili dile göre ana sayfa ve CV metinlerini düzenleyin.</p>
             </div>
-            <div class="lang-pill-group">
-                <button type="button" class="lang-pill" [class.active]="activeFormTab === 'tr'" (click)="activeFormTab = 'tr'">TR</button>
-                <button type="button" class="lang-pill" [class.active]="activeFormTab === 'en'" (click)="activeFormTab = 'en'">EN</button>
-                <button type="button" class="lang-pill" [class.active]="activeFormTab === 'de'" (click)="activeFormTab = 'de'">DE</button>
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <button type="button"
+                        *ngIf="activeFormTab !== 'tr'"
+                        (click)="translateFromTr()"
+                        [disabled]="isTranslating"
+                        class="btn btn-secondary"
+                        style="padding: 6px 12px; font-size: 0.82rem; font-weight: 700;">
+                    {{ isTranslating ? 'Çevriliyor...' : "TR'den Çevir (AI)" }}
+                </button>
+                <div class="lang-pill-group">
+                    <button type="button" class="lang-pill" [class.active]="activeFormTab === 'tr'" (click)="activeFormTab = 'tr'">TR</button>
+                    <button type="button" class="lang-pill" [class.active]="activeFormTab === 'en'" (click)="activeFormTab = 'en'">EN</button>
+                    <button type="button" class="lang-pill" [class.active]="activeFormTab === 'de'" (click)="activeFormTab = 'de'">DE</button>
+                </div>
             </div>
         </div>
 

@@ -9,6 +9,14 @@
         </div>
 
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button"
+                    *ngIf="activeFormTab !== 'tr'"
+                    (click)="translateFromTr()"
+                    [disabled]="isTranslating || isGeneratingPdf"
+                    class="btn btn-secondary"
+                    style="padding: 8px 14px; font-size: 0.85rem; font-weight: 700;">
+                {{ isTranslating ? 'Çevriliyor...' : "TR'den Çevir (AI)" }}
+            </button>
             <button type="button" (click)="openOrDownloadPdf(activeFormTab, true)" [disabled]="isGeneratingPdf" class="btn btn-secondary" style="padding: 8px 14px; font-size: 0.85rem;">
                 {{ isGeneratingPdf ? 'Hazırlanıyor...' : 'Canlı Önizle (' + activeFormTab.toUpperCase() + ')' }}
             </button>

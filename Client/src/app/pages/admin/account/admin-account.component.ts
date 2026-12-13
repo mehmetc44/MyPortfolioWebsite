@@ -2,6 +2,7 @@ import { Component, OnInit, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DataService } from '../../../shared/services/data.service';
+import { AiSessionConfig, AiSessionService } from '../../../shared/services/ai-session.service';
 
 @Component({
   selector: 'app-admin-account',
@@ -26,7 +27,19 @@ export class AdminAccountComponent implements OnInit {
   showNewPassword = false;
   showConfirmPassword = false;
 
-  constructor(private dataService: DataService) {}
+  constructor(private dataService: DataService, public aiSession: AiSessionService) {}
+
+  get aiConfig(): AiSessionConfig | null {
+    return this.aiSession.config;
+  }
+
+  openAiConnect() {
+    this.aiSession.openConnectModal();
+  }
+
+  disconnectAi() {
+    this.aiSession.clear();
+  }
 
   async ngOnInit() {
     this.username = await this.dataService.getAccountUsername();
