@@ -26,6 +26,10 @@ namespace Server.Services
         private static bool _fontsRegistered = false;
         private static readonly object _fontLock = new();
 
+        private const string PhoneSvg = "<svg viewBox=\"0 0 24 24\" fill=\"#222222\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.25 1.01l-2.2 2.2z\"/></svg>";
+        private const string MailSvg = "<svg viewBox=\"0 0 24 24\" fill=\"#222222\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z\"/></svg>";
+        private const string PinSvg = "<svg viewBox=\"0 0 24 24\" fill=\"#222222\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z\"/></svg>";
+
         public CvPdfGeneratorService(AppDbContext db)
         {
             _db = db;
@@ -79,7 +83,13 @@ namespace Server.Services
                 .Select(t => t.Name)
                 .ToListAsync(cancellationToken);
 
-            var allSkills = skills
+            var articles = await _db.Articles.AsNoTracking()
+                .Where(a => !a.IsDraft)
+                .OrderBy(a => a.OrderIndex)
+                .Take(4)
+                .ToListAsync(cancellationToken);
+
+            var allSkillItems = skills
                 .Concat(techTags)
                 .Where(s => !string.IsNullOrWhiteSpace(s))
                 .Select(s => s.Trim())
@@ -94,269 +104,376 @@ namespace Server.Services
             var summary = GetLocalizedSummary(profile, normalizedLang);
             var location = GetLocalized(profile.CvLocation_TR, profile.CvLocation_EN, profile.CvLocation_DE, normalizedLang);
 
+            var educations = cvData.Educations ?? new List<CvEducationItem>();
+            var fallbackEdu = GetLocalized(profile.Education_TR, profile.Education_EN, profile.Education_DE, normalizedLang);
+            var hasEducation = educations.Count > 0 || !string.IsNullOrWhiteSpace(fallbackEdu);
+
+            var languages = (cvData.Languages ?? new List<CvLanguageItem>())
+                .Where(l => !string.IsNullOrWhiteSpace(l.Name))
+                .ToList();
+            var hasLanguages = languages.Count > 0;
+
+            var experiences = cvData.Experiences ?? new List<CvExperienceItem>();
+            var volunteering = (cvData.Volunteering ?? new List<CvVolunteeringItem>())
+                .Where(v => !string.IsNullOrWhiteSpace(v.Title))
+                .ToList();
+            var certificates = (cvData.Certificates ?? new List<CvCertificateItem>())
+                .Where(c => !string.IsNullOrWhiteSpace(c.Title))
+                .ToList();
+
+            var contactItems = BuildPrimaryContactItems(profile, location);
+            var socialItems = BuildSocialLinks(profile);
+
             var document = Document.Create(container =>
             {
                 container.Page(page =>
                 {
                     page.Size(PageSizes.A4);
-                    page.MarginTop(28);
-                    page.MarginBottom(26);
-                    page.MarginHorizontal(36);
+                    page.MarginTop(40);
+                    page.MarginBottom(38);
+                    page.MarginHorizontal(50);
                     page.PageColor(Colors.White);
                     page.DefaultTextStyle(x => x
                         .FontFamily("Montserrat")
-                        .FontSize(9.2f)
-                        .LineHeight(1.32f)
+                        .FontSize(9.6f)
+                        .LineHeight(1.40f)
                         .FontColor("#222222"));
 
                     page.Content().Column(col =>
                     {
                         // ================= HEADER =================
                         col.Item().AlignCenter().Text(ToUpperCulture(name, normalizedLang))
-                            .FontSize(22)
+                            .FontSize(25)
                             .Bold()
-                            .LetterSpacing(0.08f)
-                            .FontColor("#111111");
+                            .LetterSpacing(0.06f)
+                            .FontColor("#1F1F1F");
 
                         if (!string.IsNullOrWhiteSpace(title))
                         {
                             col.Item().PaddingTop(2).AlignCenter().Text(title)
-                                .FontSize(11)
-                                .Medium()
-                                .FontColor("#444444");
+                                .FontSize(12.5f)
+                                .FontColor("#333333");
                         }
 
-                        // Contact & Links row
-                        var contactItems = BuildContactItems(profile, location);
                         if (contactItems.Count > 0)
                         {
-                            col.Item().PaddingTop(6).AlignCenter().Text(text =>
+                            col.Item().PaddingTop(8).AlignCenter().Row(row =>
                             {
-                                text.DefaultTextStyle(s => s.FontSize(8.3f).FontColor("#333333"));
-                                for (int i = 0; i < contactItems.Count; i++)
+                                row.Spacing(18);
+                                foreach (var item in contactItems)
+                                {
+                                    row.AutoItem().Row(cell =>
+                                    {
+                                        cell.Spacing(5);
+                                        cell.AutoItem().AlignMiddle().Width(10).Height(10).Svg(item.Svg);
+                                        if (!string.IsNullOrWhiteSpace(item.Url))
+                                        {
+                                            cell.AutoItem().AlignMiddle().Hyperlink(item.Url).Text(item.Label)
+                                                .FontSize(8.8f).FontColor("#333333");
+                                        }
+                                        else
+                                        {
+                                            cell.AutoItem().AlignMiddle().Text(item.Label)
+                                                .FontSize(8.8f).FontColor("#333333");
+                                        }
+                                    });
+                                }
+                            });
+                        }
+
+                        if (socialItems.Count > 0)
+                        {
+                            col.Item().PaddingTop(4).AlignCenter().Text(text =>
+                            {
+                                text.DefaultTextStyle(s => s.FontSize(8.4f).FontColor("#555555"));
+                                for (int i = 0; i < socialItems.Count; i++)
                                 {
                                     if (i > 0)
                                     {
                                         text.Span("   |   ").FontColor("#999999");
                                     }
-
-                                    var item = contactItems[i];
-                                    if (!string.IsNullOrWhiteSpace(item.Url))
-                                    {
-                                        text.Hyperlink(item.Label, item.Url).FontColor("#222222");
-                                    }
-                                    else
-                                    {
-                                        text.Span(item.Label);
-                                    }
+                                    text.Hyperlink(socialItems[i].Label, socialItems[i].Url).FontColor("#555555");
                                 }
                             });
                         }
 
-                        col.Item().PaddingTop(8).PaddingBottom(8).LineHorizontal(0.8f).LineColor("#CCCCCC");
+                        col.Item().PaddingTop(10).PaddingBottom(12).LineHorizontal(0.9f).LineColor("#555555");
 
-                        // ================= ABOUT ME =================
+                        bool needsDivider = false;
+
+                        // ================= 1. ABOUT ME =================
                         if (!string.IsNullOrWhiteSpace(summary))
                         {
                             AddSectionHeader(col, labels.About);
-                            col.Item().PaddingBottom(8).Text(summary).FontSize(9.1f).FontColor("#2A2A2A");
-                            AddDivider(col);
+                            col.Item().Text(summary).FontSize(9.6f).LineHeight(1.42f).FontColor("#222222");
+                            needsDivider = true;
                         }
 
-                        // ================= EDUCATION =================
-                        var educations = cvData.Educations ?? new List<CvEducationItem>();
-                        if (educations.Count > 0)
+                        // ================= 2. EDUCATION | LANGUAGES =================
+                        if (hasEducation || hasLanguages)
                         {
-                            AddSectionHeader(col, labels.Education);
-                            foreach (var edu in educations)
+                            if (needsDivider) AddDivider(col);
+
+                            if (hasEducation && hasLanguages)
                             {
-                                col.Item().ShowEntire().PaddingBottom(6).Column(item =>
+                                col.Item().Row(row =>
                                 {
-                                    item.Item().Text(edu.Title).Bold().FontSize(9.6f).FontColor("#111111");
-                                    var meta = JoinNonEmpty(" | ", edu.Org, edu.Date);
-                                    if (!string.IsNullOrWhiteSpace(meta))
+                                    row.Spacing(24);
+                                    row.RelativeItem(6).Column(left =>
                                     {
-                                        item.Item().Text(meta).FontSize(8.6f).Medium().FontColor("#555555");
-                                    }
-                                    if (!string.IsNullOrWhiteSpace(edu.Desc))
+                                        AddSectionHeader(left, labels.Education);
+                                        RenderEducationItems(left, educations, fallbackEdu);
+                                    });
+                                    row.RelativeItem(4).Column(right =>
                                     {
-                                        item.Item().PaddingTop(1).Text(edu.Desc).FontSize(8.9f).FontColor("#2A2A2A");
-                                    }
+                                        AddSectionHeader(right, labels.Languages);
+                                        foreach (var l in languages)
+                                        {
+                                            var label = string.IsNullOrWhiteSpace(l.Level) ? l.Name : $"{l.Name} ({l.Level})";
+                                            right.Item().PaddingBottom(3).Text(label).FontSize(9.4f).FontColor("#222222");
+                                        }
+                                    });
                                 });
                             }
-                            AddDivider(col);
-                        }
-                        else
-                        {
-                            var fallbackEdu = GetLocalized(profile.Education_TR, profile.Education_EN, profile.Education_DE, normalizedLang);
-                            if (!string.IsNullOrWhiteSpace(fallbackEdu))
+                            else if (hasEducation)
                             {
                                 AddSectionHeader(col, labels.Education);
-                                col.Item().PaddingBottom(8).Text(fallbackEdu).FontSize(9.1f).FontColor("#2A2A2A");
-                                AddDivider(col);
+                                RenderEducationItems(col, educations, fallbackEdu);
                             }
+                            else
+                            {
+                                AddSectionHeader(col, labels.Languages);
+                                foreach (var l in languages)
+                                {
+                                    var label = string.IsNullOrWhiteSpace(l.Level) ? l.Name : $"{l.Name} ({l.Level})";
+                                    col.Item().PaddingBottom(3).Text(label).FontSize(9.4f).FontColor("#222222");
+                                }
+                            }
+
+                            needsDivider = true;
                         }
 
-                        // ================= EXPERIENCE =================
-                        var experiences = cvData.Experiences ?? new List<CvExperienceItem>();
+                        // ================= 3. EXPERIENCE =================
                         if (experiences.Count > 0)
                         {
+                            if (needsDivider) AddDivider(col);
                             AddSectionHeader(col, labels.Experience);
+
                             foreach (var exp in experiences)
                             {
-                                col.Item().ShowEntire().PaddingBottom(7).Column(item =>
+                                col.Item().ShowEntire().PaddingBottom(10).Column(item =>
                                 {
-                                    item.Item().Text(exp.Title).Bold().FontSize(9.6f).FontColor("#111111");
+                                    item.Item().Text(exp.Title).Bold().FontSize(10f).FontColor("#1A1A1A");
                                     var meta = JoinNonEmpty(" | ", exp.Org, exp.Date);
                                     if (!string.IsNullOrWhiteSpace(meta))
                                     {
-                                        item.Item().PaddingBottom(2).Text(meta).FontSize(8.6f).Medium().FontColor("#555555");
+                                        item.Item().PaddingBottom(3).Text(meta).FontSize(8.9f).FontColor("#666666");
                                     }
 
                                     var bullets = (exp.Bullets ?? new List<string>())
                                         .Where(b => !string.IsNullOrWhiteSpace(b))
+                                        .Select(b => b.Trim())
                                         .ToList();
 
-                                    foreach (var bullet in bullets)
+                                    if (bullets.Count == 1)
                                     {
-                                        item.Item().PaddingLeft(4).PaddingBottom(1.5f).Row(row =>
+                                        item.Item().Text(bullets[0]).FontSize(9.3f).LineHeight(1.38f).FontColor("#222222");
+                                    }
+                                    else
+                                    {
+                                        foreach (var bullet in bullets)
                                         {
-                                            row.ConstantItem(10).Text("•").Bold().FontColor("#444444");
-                                            row.RelativeItem().Text(bullet.Trim()).FontSize(8.9f).FontColor("#2A2A2A");
-                                        });
+                                            item.Item().PaddingLeft(4).PaddingBottom(2).Row(row =>
+                                            {
+                                                row.ConstantItem(10).Text("•").Bold().FontColor("#333333");
+                                                row.RelativeItem().Text(bullet).FontSize(9.3f).LineHeight(1.38f).FontColor("#222222");
+                                            });
+                                        }
                                     }
                                 });
                             }
-                            AddDivider(col);
+
+                            needsDivider = true;
                         }
 
-                        // ================= FEATURED PROJECTS =================
+                        // ================= 4. SKILLS =================
+                        if (allSkillItems.Count > 0)
+                        {
+                            if (needsDivider) AddDivider(col);
+                            AddSectionHeader(col, labels.Skills);
+
+                            var categorized = new List<(string Category, string Values)>();
+                            var uncategorized = new List<string>();
+
+                            foreach (var item in allSkillItems)
+                            {
+                                var colonIdx = item.IndexOf(':');
+                                if (colonIdx > 0 && colonIdx < item.Length - 1)
+                                {
+                                    categorized.Add((item[..colonIdx].Trim(), item[(colonIdx + 1)..].Trim()));
+                                }
+                                else
+                                {
+                                    uncategorized.Add(item);
+                                }
+                            }
+
+                            foreach (var cat in categorized)
+                            {
+                                col.Item().PaddingBottom(3).Text(t =>
+                                {
+                                    t.Span($"{cat.Category}: ").Bold().FontSize(9.3f).FontColor("#1A1A1A");
+                                    t.Span(cat.Values).FontSize(9.3f).FontColor("#222222");
+                                });
+                            }
+
+                            if (uncategorized.Count > 0)
+                            {
+                                col.Item().Text(string.Join(", ", uncategorized))
+                                    .FontSize(9.3f)
+                                    .LineHeight(1.42f)
+                                    .FontColor("#222222");
+                            }
+
+                            needsDivider = true;
+                        }
+
+                        // ================= 5. VOLUNTEER WORK =================
+                        if (volunteering.Count > 0)
+                        {
+                            if (needsDivider) AddDivider(col);
+                            AddSectionHeader(col, labels.Volunteering);
+
+                            foreach (var vol in volunteering)
+                            {
+                                col.Item().ShowEntire().PaddingBottom(8).Column(item =>
+                                {
+                                    item.Item().Text(vol.Title).Bold().FontSize(9.8f).FontColor("#1A1A1A");
+                                    var meta = JoinNonEmpty(" | ", vol.Org, vol.Date);
+                                    if (!string.IsNullOrWhiteSpace(meta))
+                                    {
+                                        item.Item().PaddingBottom(2).Text(meta).FontSize(8.8f).FontColor("#666666");
+                                    }
+                                    if (!string.IsNullOrWhiteSpace(vol.Desc))
+                                    {
+                                        item.Item().Text(vol.Desc.Trim()).FontSize(9.2f).LineHeight(1.38f).FontColor("#222222");
+                                    }
+                                });
+                            }
+
+                            needsDivider = true;
+                        }
+
+                        // ================= 6. PORTFOLIO (FEATURED PROJECTS) =================
                         if (featuredProjects.Count > 0)
                         {
+                            if (needsDivider) AddDivider(col);
                             AddSectionHeader(col, labels.Projects);
+
                             foreach (var proj in featuredProjects)
                             {
                                 var projTitle = GetLocalized(proj.Title_TR, proj.Title_EN, proj.Title_DE, normalizedLang);
                                 var projDesc = GetLocalized(proj.Description_TR, proj.Description_EN, proj.Description_DE, normalizedLang);
 
-                                col.Item().ShowEntire().PaddingBottom(7).Column(item =>
+                                col.Item().ShowEntire().PaddingBottom(9).Column(item =>
                                 {
-                                    item.Item().Row(row =>
-                                    {
-                                        row.RelativeItem().Text(t =>
-                                        {
-                                            t.Span(projTitle).Bold().FontSize(9.6f).FontColor("#111111");
-                                            if (!string.IsNullOrWhiteSpace(proj.Tech))
-                                            {
-                                                t.Span($"  ({proj.Tech.Trim()})").FontSize(8.4f).Medium().FontColor("#555555");
-                                            }
-                                        });
+                                    var hasRepo = IsValidHttpUrl(proj.RepoUrl);
+                                    var hasDemo = IsValidHttpUrl(proj.DemoUrl);
 
-                                        if (!string.IsNullOrWhiteSpace(proj.Date))
+                                    item.Item().PaddingBottom(2).Row(row =>
+                                    {
+                                        row.RelativeItem().Text(projTitle).Bold().FontSize(10f).FontColor("#1A1A1A");
+
+                                        if (hasRepo || hasDemo)
                                         {
-                                            row.ConstantItem(85).AlignRight().Text(proj.Date).FontSize(8.4f).Medium().FontColor("#555555");
+                                            row.AutoItem().AlignRight().Text(t =>
+                                            {
+                                                t.DefaultTextStyle(s => s.FontSize(8.3f).FontColor("#555555"));
+                                                if (hasRepo)
+                                                {
+                                                    t.Hyperlink("GitHub", proj.RepoUrl).Underline();
+                                                }
+                                                if (hasRepo && hasDemo)
+                                                {
+                                                    t.Span(" | ").FontColor("#999999");
+                                                }
+                                                if (hasDemo)
+                                                {
+                                                    t.Hyperlink("Demo", proj.DemoUrl).Underline();
+                                                }
+                                            });
                                         }
                                     });
 
                                     if (!string.IsNullOrWhiteSpace(projDesc))
                                     {
-                                        item.Item().PaddingTop(1.5f).Text(projDesc.Trim()).FontSize(8.9f).FontColor("#2A2A2A");
+                                        var parts = projDesc
+                                            .Split(new[] { '\n', ';' }, StringSplitOptions.RemoveEmptyEntries)
+                                            .Select(s => s.Trim().TrimStart('•', '-', '*').Trim())
+                                            .Where(s => !string.IsNullOrWhiteSpace(s))
+                                            .ToList();
+
+                                        foreach (var part in parts)
+                                        {
+                                            item.Item().PaddingLeft(4).PaddingBottom(2).Row(row =>
+                                            {
+                                                row.ConstantItem(10).Text("•").Bold().FontColor("#333333");
+                                                row.RelativeItem().Text(part).FontSize(9.2f).LineHeight(1.38f).FontColor("#222222");
+                                            });
+                                        }
                                     }
 
-                                    var hasRepo = IsValidHttpUrl(proj.RepoUrl);
-                                    var hasDemo = IsValidHttpUrl(proj.DemoUrl);
-                                    if (hasRepo || hasDemo)
+                                    if (!string.IsNullOrWhiteSpace(proj.Tech))
                                     {
-                                        item.Item().PaddingTop(1).Text(t =>
-                                        {
-                                            t.DefaultTextStyle(s => s.FontSize(8.2f).FontColor("#444444"));
-                                            if (hasRepo)
-                                            {
-                                                t.Hyperlink($"GitHub: {CleanDisplayUrl(proj.RepoUrl)}", proj.RepoUrl).Underline();
-                                            }
-                                            if (hasRepo && hasDemo)
-                                            {
-                                                t.Span("   |   ").FontColor("#999999");
-                                            }
-                                            if (hasDemo)
-                                            {
-                                                t.Hyperlink($"Demo: {CleanDisplayUrl(proj.DemoUrl)}", proj.DemoUrl).Underline();
-                                            }
-                                        });
+                                        item.Item().PaddingTop(1).Text($"Tech: {proj.Tech.Trim()}")
+                                            .FontSize(8.3f)
+                                            .FontColor("#666666");
                                     }
                                 });
                             }
-                            AddDivider(col);
+
+                            needsDivider = true;
                         }
 
-                        // ================= TECHNICAL SKILLS =================
-                        if (allSkills.Count > 0)
-                        {
-                            AddSectionHeader(col, labels.Skills);
-                            col.Item().PaddingBottom(8).Text(string.Join("  •  ", allSkills))
-                                .FontSize(9.0f)
-                                .FontColor("#2A2A2A");
-                            AddDivider(col);
-                        }
-
-                        // ================= CERTIFICATES =================
-                        var certificates = (cvData.Certificates ?? new List<CvCertificateItem>())
-                            .Where(c => !string.IsNullOrWhiteSpace(c.Title))
-                            .ToList();
+                        // ================= 7. CERTIFICATES =================
                         if (certificates.Count > 0)
                         {
+                            if (needsDivider) AddDivider(col);
                             AddSectionHeader(col, labels.Certificates);
+
                             foreach (var cert in certificates)
                             {
-                                col.Item().PaddingBottom(2).Row(row =>
+                                col.Item().PaddingBottom(3).Row(row =>
                                 {
-                                    row.RelativeItem().Text(cert.Title).FontSize(8.9f).FontColor("#222222");
+                                    row.RelativeItem().Text(cert.Title).FontSize(9.2f).FontColor("#222222");
                                     if (!string.IsNullOrWhiteSpace(cert.Date))
                                     {
-                                        row.ConstantItem(80).AlignRight().Text(cert.Date).FontSize(8.5f).FontColor("#555555");
+                                        row.ConstantItem(80).AlignRight().Text(cert.Date).FontSize(8.6f).FontColor("#666666");
                                     }
                                 });
                             }
-                            col.Item().PaddingBottom(6);
-                            AddDivider(col);
+
+                            needsDivider = true;
                         }
 
-                        // ================= VOLUNTEERING =================
-                        var volunteering = (cvData.Volunteering ?? new List<CvVolunteeringItem>())
-                            .Where(v => !string.IsNullOrWhiteSpace(v.Title))
-                            .ToList();
-                        if (volunteering.Count > 0)
+                        // ================= 8. TECHNICAL WRITING =================
+                        if (articles.Count > 0)
                         {
-                            AddSectionHeader(col, labels.Volunteering);
-                            foreach (var vol in volunteering)
+                            if (needsDivider) AddDivider(col);
+                            AddSectionHeader(col, labels.Articles);
+
+                            foreach (var art in articles)
                             {
-                                col.Item().ShowEntire().PaddingBottom(5).Column(item =>
-                                {
-                                    item.Item().Text(vol.Title).Bold().FontSize(9.3f).FontColor("#111111");
-                                    var meta = JoinNonEmpty(" | ", vol.Org, vol.Date);
-                                    if (!string.IsNullOrWhiteSpace(meta))
-                                    {
-                                        item.Item().Text(meta).FontSize(8.5f).Medium().FontColor("#555555");
-                                    }
-                                    if (!string.IsNullOrWhiteSpace(vol.Desc))
-                                    {
-                                        item.Item().PaddingTop(1).Text(vol.Desc).FontSize(8.8f).FontColor("#2A2A2A");
-                                    }
-                                });
-                            }
-                            AddDivider(col);
-                        }
+                                var artTitle = GetLocalized(art.Title_TR, art.Title_EN, art.Title_DE, normalizedLang);
+                                if (string.IsNullOrWhiteSpace(artTitle)) continue;
 
-                        // ================= LANGUAGES =================
-                        var languages = (cvData.Languages ?? new List<CvLanguageItem>())
-                            .Where(l => !string.IsNullOrWhiteSpace(l.Name))
-                            .ToList();
-                        if (languages.Count > 0)
-                        {
-                            AddSectionHeader(col, labels.Languages);
-                            var langLine = string.Join("   •   ", languages.Select(l =>
-                                string.IsNullOrWhiteSpace(l.Level) ? l.Name : $"{l.Name} ({l.Level})"));
-                            col.Item().Text(langLine).FontSize(9.0f).FontColor("#2A2A2A");
+                                var articleUrl = $"https://mehmetcakmak.online/blog/{art.Id}";
+                                col.Item().PaddingBottom(4).Hyperlink(articleUrl)
+                                    .Text(artTitle)
+                                    .Medium()
+                                    .FontSize(9.4f)
+                                    .FontColor("#1F1F1F");
+                            }
                         }
                     });
                 });
@@ -368,38 +485,74 @@ namespace Server.Services
             return (bytes, fileName);
         }
 
+        private static void RenderEducationItems(ColumnDescriptor col, List<CvEducationItem> educations, string fallbackEdu)
+        {
+            if (educations.Count > 0)
+            {
+                foreach (var edu in educations)
+                {
+                    col.Item().ShowEntire().PaddingBottom(7).Column(item =>
+                    {
+                        item.Item().Text(edu.Title).Bold().FontSize(9.8f).FontColor("#1A1A1A");
+                        var meta = JoinNonEmpty(" | ", edu.Org, edu.Date);
+                        if (!string.IsNullOrWhiteSpace(meta))
+                        {
+                            item.Item().Text(meta).FontSize(8.8f).FontColor("#666666");
+                        }
+                        if (!string.IsNullOrWhiteSpace(edu.Desc))
+                        {
+                            item.Item().PaddingTop(1).Text(edu.Desc.Trim()).FontSize(8.8f).FontColor("#333333");
+                        }
+                    });
+                }
+            }
+            else if (!string.IsNullOrWhiteSpace(fallbackEdu))
+            {
+                col.Item().Text(fallbackEdu).FontSize(9.4f).FontColor("#222222");
+            }
+        }
+
         private static void AddSectionHeader(ColumnDescriptor col, string title)
         {
-            col.Item().PaddingBottom(4).Text(title)
-                .FontSize(10.5f)
+            col.Item().PaddingBottom(6).Text(title)
+                .FontSize(11.2f)
                 .Bold()
                 .LetterSpacing(0.08f)
-                .FontColor("#111111");
+                .FontColor("#1A1A1A");
         }
 
         private static void AddDivider(ColumnDescriptor col)
         {
-            col.Item().PaddingBottom(7).LineHorizontal(0.5f).LineColor("#DDDDDD");
+            col.Item().PaddingTop(8).PaddingBottom(11).LineHorizontal(0.75f).LineColor("#7A7A7A");
         }
 
-        private static List<(string Label, string? Url)> BuildContactItems(ProfileEntity profile, string? location)
+        private static List<(string Label, string? Url, string Svg)> BuildPrimaryContactItems(ProfileEntity profile, string? location)
         {
-            var items = new List<(string Label, string? Url)>();
+            var items = new List<(string Label, string? Url, string Svg)>();
 
             if (!string.IsNullOrWhiteSpace(profile.CvPhone))
-                items.Add((profile.CvPhone.Trim(), null));
+                items.Add((profile.CvPhone.Trim(), null, PhoneSvg));
 
             if (!string.IsNullOrWhiteSpace(profile.CvEmail))
-                items.Add((profile.CvEmail.Trim(), $"mailto:{profile.CvEmail.Trim()}"));
+                items.Add((profile.CvEmail.Trim(), $"mailto:{profile.CvEmail.Trim()}", MailSvg));
 
             if (!string.IsNullOrWhiteSpace(location))
-                items.Add((location.Trim(), null));
+                items.Add((location.Trim(), null, PinSvg));
+
+            return items;
+        }
+
+        private static List<(string Label, string Url)> BuildSocialLinks(ProfileEntity profile)
+        {
+            var items = new List<(string Label, string Url)>();
 
             if (IsValidHttpUrl(profile.Github))
                 items.Add((CleanDisplayUrl(profile.Github!), profile.Github!.Trim()));
 
             if (IsValidHttpUrl(profile.Linkedin))
                 items.Add((CleanDisplayUrl(profile.Linkedin!), profile.Linkedin!.Trim()));
+
+            items.Add(("mehmetcakmak.online", "https://mehmetcakmak.online"));
 
             return items;
         }
@@ -498,9 +651,36 @@ namespace Server.Services
 
         private static SectionLabels GetLabels(string lang) => lang switch
         {
-            "tr" => new SectionLabels("HAKKIMDA", "EĞİTİM", "TECRÜBE", "ÖNE ÇIKAN PROJELER", "TEKNİK YETENEKLER", "SERTİFİKALAR", "GÖNÜLLÜLÜK", "YABANCI DİLLER"),
-            "de" => new SectionLabels("ÜBER MICH", "AUSBILDUNG", "BERUFSERFAHRUNG", "AUSGEWÄHLTE PROJEKTE", "TECHNISCHE FÄHIGKEITEN", "ZERTIFIKATE", "FREIWILLIGE ARBEIT", "SPRACHEN"),
-            _ => new SectionLabels("ABOUT ME", "EDUCATION", "EXPERIENCE", "FEATURED PROJECTS", "TECHNICAL SKILLS", "CERTIFICATES", "VOLUNTEERING", "LANGUAGES")
+            "tr" => new SectionLabels(
+                "HAKKIMDA",
+                "EĞİTİM",
+                "TECRÜBE",
+                "ÖNE ÇIKAN PROJELER",
+                "TEKNİK YETENEKLER",
+                "SERTİFİKALAR",
+                "GÖNÜLLÜLÜK VE TOPLULUK",
+                "YABANCI DİLLER",
+                "TEKNİK YAZILAR"),
+            "de" => new SectionLabels(
+                "ÜBER MICH",
+                "AUSBILDUNG",
+                "BERUFSERFAHRUNG",
+                "PROJEKTE",
+                "TECHNISCHE FÄHIGKEITEN",
+                "ZERTIFIKATE",
+                "FREIWILLIGE ARBEIT",
+                "SPRACHEN",
+                "FACHARTIKEL"),
+            _ => new SectionLabels(
+                "ABOUT ME",
+                "EDUCATION",
+                "EXPERIENCE",
+                "PORTFOLIO",
+                "SKILLS",
+                "CERTIFICATES",
+                "VOLUNTEER WORK & COMMUNITY INVOLVEMENT",
+                "LANGUAGES",
+                "TECHNICAL WRITING")
         };
 
         private record SectionLabels(
@@ -511,7 +691,8 @@ namespace Server.Services
             string Skills,
             string Certificates,
             string Volunteering,
-            string Languages);
+            string Languages,
+            string Articles);
 
         private class CvStructuredModel
         {
