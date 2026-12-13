@@ -1258,5 +1258,73 @@ body.dark-theme .cv-count-badge {
     margin-bottom: 12px;
 }
 
+.cv-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px;
+}
+
+.cv-pick-card {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-card);
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+}
+
+.cv-pick-card:hover {
+    border-color: var(--accent-navy);
+}
+
+.cv-pick-card.selected {
+    border-color: #16a34a;
+    background: rgba(22, 163, 74, 0.08);
+}
+
+body.dark-theme .cv-pick-card.selected {
+    border-color: #22c55e;
+    background: rgba(34, 197, 94, 0.14);
+}
+
+.cv-pick-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.25;
+}
+
+.cv-pick-meta {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    margin-top: 3px;
+}
+
+.cv-pick-check {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    border: 1.5px solid var(--border-color);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: transparent;
+    flex-shrink: 0;
+}
+
+.cv-pick-card.selected .cv-pick-check {
+    background: #16a34a;
+    border-color: #16a34a;
+    color: #ffffff;
+}
+
+
 
 

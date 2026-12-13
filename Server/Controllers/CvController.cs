@@ -121,5 +121,53 @@ namespace Server.Controllers
                 return StatusCode(500, new { message = "CV yayınlanırken bir hata oluştu.", detail = ex.Message });
             }
         }
+
+        // PUT: api/cv/featured/project/{id}?featured=true
+        [Authorize]
+        [HttpPut("featured/project/{id}")]
+        public async Task<IActionResult> SetProjectFeatured(
+            string id,
+            [FromQuery] bool featured = true,
+            CancellationToken cancellationToken = default)
+        {
+            var project = await _db.Projects.FindAsync(new object[] { id }, cancellationToken);
+            if (project == null) return NotFound(new { message = "Proje bulunamadı." });
+
+            project.IsFeaturedInCv = featured;
+            await _db.SaveChangesAsync(cancellationToken);
+
+            _cache.Remove("Projects_tr");
+            _cache.Remove("Projects_en");
+            _cache.Remove("Projects_de");
+            _cache.Remove($"Project_{id}_tr");
+            _cache.Remove($"Project_{id}_en");
+            _cache.Remove($"Project_{id}_de");
+
+            return Ok(new { id = project.Id, isFeaturedInCv = project.IsFeaturedInCv });
+        }
+
+        // PUT: api/cv/featured/article/{id}?featured=true
+        [Authorize]
+        [HttpPut("featured/article/{id}")]
+        public async Task<IActionResult> SetArticleFeatured(
+            string id,
+            [FromQuery] bool featured = true,
+            CancellationToken cancellationToken = default)
+        {
+            var article = await _db.Articles.FindAsync(new object[] { id }, cancellationToken);
+            if (article == null) return NotFound(new { message = "Makale bulunamadı." });
+
+            article.IsFeaturedInCv = featured;
+            await _db.SaveChangesAsync(cancellationToken);
+
+            _cache.Remove("Articles_tr");
+            _cache.Remove("Articles_en");
+            _cache.Remove("Articles_de");
+            _cache.Remove($"Article_{id}_tr");
+            _cache.Remove($"Article_{id}_en");
+            _cache.Remove($"Article_{id}_de");
+
+            return Ok(new { id = article.Id, isFeaturedInCv = article.IsFeaturedInCv });
+        }
     }
 }

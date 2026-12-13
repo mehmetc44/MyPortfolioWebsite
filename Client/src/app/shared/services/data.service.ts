@@ -812,6 +812,30 @@ export class DataService {
   setUnreadCount(count: number): void {
     this.unreadCount = count;
   }
+  async setProjectCvFeatured(id: string, featured: boolean): Promise<boolean> {
+    try {
+      const res = await fetch(`${this.apiBaseUrl}/api/cv/featured/project/${id}?featured=${featured}`, {
+        method: 'PUT',
+        headers: this.getAuthHeaders()
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  async setArticleCvFeatured(id: string, featured: boolean): Promise<boolean> {
+    try {
+      const res = await fetch(`${this.apiBaseUrl}/api/cv/featured/article/${id}?featured=${featured}`, {
+        method: 'PUT',
+        headers: this.getAuthHeaders()
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
   async fetchCvPdf(lang: 'tr' | 'en' | 'de', inline = false): Promise<{ ok: boolean; error?: string }> {
     if (typeof window === 'undefined') return { ok: false, error: 'Tarayıcı ortamı bulunamadı.' };
 

@@ -84,9 +84,8 @@ namespace Server.Services
                 .ToListAsync(cancellationToken);
 
             var articles = await _db.Articles.AsNoTracking()
-                .Where(a => !a.IsDraft)
+                .Where(a => !a.IsDraft && a.IsFeaturedInCv)
                 .OrderBy(a => a.OrderIndex)
-                .Take(4)
                 .ToListAsync(cancellationToken);
 
             var allSkillItems = skills

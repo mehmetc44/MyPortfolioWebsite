@@ -18,5 +18,6 @@ namespace Server.Models
         public string DetailText_DE { get; set; } = "";
         public int OrderIndex { get; set; } = 0;
         public bool IsDraft { get; set; } = false;
+        public bool IsFeaturedInCv { get; set; } = false;
     }
 }

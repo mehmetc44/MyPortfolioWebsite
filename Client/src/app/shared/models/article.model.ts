@@ -8,6 +8,7 @@ export interface Article {
   imageUrl: string;
   detailText: string;
   isDraft?: boolean;
+  isFeaturedInCv?: boolean;
 }
 
 export interface RawArticle {
@@ -27,4 +28,5 @@ export interface RawArticle {
   detailText_DE: string;
   orderIndex?: number;
   isDraft?: boolean;
+  isFeaturedInCv?: boolean;
 }

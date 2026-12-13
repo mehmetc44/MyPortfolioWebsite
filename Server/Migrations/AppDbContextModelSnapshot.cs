@@ -66,6 +66,9 @@ namespace Server.Migrations
                     b.Property<bool>("IsDraft")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsFeaturedInCv")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("OrderIndex")
                         .HasColumnType("integer");
 

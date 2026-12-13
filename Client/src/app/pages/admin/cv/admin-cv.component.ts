@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { DataService, RawProfile } from '../../../shared/services/data.service';
+import { DataService, RawProfile, RawProject, RawArticle } from '../../../shared/services/data.service';
 import { AiSessionService } from '../../../shared/services/ai-session.service';
 import { 
   CvStructuredData, 
@@ -34,8 +34,12 @@ export class AdminCvComponent implements OnInit {
     educations: true,
     certificates: false,
     volunteering: false,
-    languages: false
+    languages: false,
+    featured: true
   };
+
+  projects: RawProject[] = [];
+  articles: RawArticle[] = [];
 
   toggleSection(key: string) {
     this.openSections[key] = !this.openSections[key];
@@ -104,7 +108,44 @@ export class AdminCvComponent implements OnInit {
   }
 
   async ngOnInit() {
-    await this.loadProfile();
+    await Promise.all([
+      this.loadProfile(),
+      this.loadFeaturedSources()
+    ]);
+  }
+
+  async loadFeaturedSources() {
+    const [projs, arts] = await Promise.all([
+      this.dataService.getRawProjects(),
+      this.dataService.getRawArticles()
+    ]);
+    this.projects = projs;
+    this.articles = arts.filter(a => !a.isDraft);
+  }
+
+  get selectedFeaturedCount(): number {
+    return this.projects.filter(p => p.isFeaturedInCv).length +
+           this.articles.filter(a => a.isFeaturedInCv).length;
+  }
+
+  async toggleProjectCv(proj: RawProject) {
+    const next = !proj.isFeaturedInCv;
+    proj.isFeaturedInCv = next;
+    const ok = await this.dataService.setProjectCvFeatured(proj.id, next);
+    if (!ok) {
+      proj.isFeaturedInCv = !next;
+      this.errorNotice = 'Proje seçimi güncellenemedi.';
+    }
+  }
+
+  async toggleArticleCv(art: RawArticle) {
+    const next = !art.isFeaturedInCv;
+    art.isFeaturedInCv = next;
+    const ok = await this.dataService.setArticleCvFeatured(art.id, next);
+    if (!ok) {
+      art.isFeaturedInCv = !next;
+      this.errorNotice = 'Makale seçimi güncellenemedi.';
+    }
   }
 
   async loadProfile() {

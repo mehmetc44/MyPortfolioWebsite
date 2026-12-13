@@ -499,6 +499,65 @@
         </div>
     </div>
 
+    <!-- ================= 6. CV'DE ÖNE ÇIKAN PROJELER & YAZILAR ================= -->
+    <div class="cv-accordion">
+        <div class="cv-accordion-header" (click)="toggleSection('featured')">
+            <div class="cv-accordion-title-wrap">
+                <h4 class="admin-card-title">CV'de Görünecek Projeler &amp; Yazılar</h4>
+                <span class="cv-count-badge">{{ selectedFeaturedCount }} seçili</span>
+            </div>
+            <span style="font-size: 0.9rem; color: var(--text-muted);">{{ openSections['featured'] ? '▾' : '▸' }}</span>
+        </div>
+
+        <div class="cv-accordion-body" *ngIf="openSections['featured']">
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0 0 12px;">
+                Tıkladığınız projeler ve makaleler anında kaydedilir ve üretilen PDF CV'ye eklenir.
+            </p>
+
+            <!-- Projeler -->
+            <div style="margin-bottom: 16px;">
+                <div style="font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 8px; text-transform: uppercase;">
+                    Projeler ({{ projects.length }})
+                </div>
+                <div *ngIf="projects.length === 0" style="font-size: 0.84rem; color: var(--text-muted);">Kayıtlı proje yok.</div>
+                <div class="cv-picker-grid" *ngIf="projects.length > 0">
+                    <button type="button"
+                            *ngFor="let proj of projects"
+                            class="cv-pick-card"
+                            [class.selected]="proj.isFeaturedInCv"
+                            (click)="toggleProjectCv(proj)">
+                        <div style="min-width: 0;">
+                            <div class="cv-pick-title">{{ proj.title_TR || proj.title_EN || proj.id }}</div>
+                            <div class="cv-pick-meta" *ngIf="proj.tech">{{ proj.tech }}</div>
+                        </div>
+                        <span class="cv-pick-check">✓</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Teknik Yazılar -->
+            <div>
+                <div style="font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 8px; text-transform: uppercase;">
+                    Teknik Yazılar ({{ articles.length }})
+                </div>
+                <div *ngIf="articles.length === 0" style="font-size: 0.84rem; color: var(--text-muted);">Yayında makale yok.</div>
+                <div class="cv-picker-grid" *ngIf="articles.length > 0">
+                    <button type="button"
+                            *ngFor="let art of articles"
+                            class="cv-pick-card"
+                            [class.selected]="art.isFeaturedInCv"
+                            (click)="toggleArticleCv(art)">
+                        <div style="min-width: 0;">
+                            <div class="cv-pick-title">{{ art.title_TR || art.title_EN || art.id }}</div>
+                            <div class="cv-pick-meta" *ngIf="art.date">{{ art.date }}</div>
+                        </div>
+                        <span class="cv-pick-check">✓</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- MANUEL PDF YÜKLEME (İsteğe bağlı, kapalı) -->
     <details class="admin-details-box" style="margin-top: 16px;">
         <summary>Manuel PDF Yükle ({{ activeFormTab.toUpperCase() }} — isteğe bağlı yedek)</summary>
