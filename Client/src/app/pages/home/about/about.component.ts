@@ -78,6 +78,25 @@ export class AboutComponent implements OnInit {
     return this.localizationService.getLanguage();
   }
 
+  formatEducationDesc(desc?: string): string {
+    if (!desc) return '';
+    const trimmed = desc.trim();
+    const normalized = trimmed.replace(',', '.');
+    if (/^\d+(\.\d+)?$/.test(normalized)) {
+      const val = parseFloat(normalized);
+      const lang = this.activeLanguage;
+      if (val <= 4.0) {
+        const label = lang === 'en' ? 'GPA' : (lang === 'de' ? 'Note' : 'GANO');
+        return `${label}: ${trimmed} / 4.00`;
+      }
+      if (val <= 100.0) {
+        const label = lang === 'en' ? 'Grade' : (lang === 'de' ? 'Abschlussnote' : 'Diploma Notu');
+        return `${label}: ${trimmed} / 100`;
+      }
+    }
+    return trimmed;
+  }
+
   constructor(
     private dataService: DataService,
     private localizationService: LocalizationService

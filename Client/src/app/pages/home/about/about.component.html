@@ -116,7 +116,7 @@
                             <h5 class="timeline-item-title">{{ edu.title }}</h5>
                             <span class="timeline-item-subtitle">{{ edu.date }}</span>
                             <p class="timeline-item-org">{{ edu.org }}</p>
-                            <p class="timeline-item-desc" *ngIf="edu.desc">{{ edu.desc }}</p>
+                            <p class="timeline-item-desc" *ngIf="edu.desc">{{ formatEducationDesc(edu.desc) }}</p>
                         </div>
                     </section>
 
