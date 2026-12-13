@@ -105,7 +105,9 @@ export interface CvItemVolunteering {
 export interface CvItemLanguage {
   name: string;
   level: string;
-  percentage: number;
+  exam?: string;
+  score?: string;
+  percentage?: number;
 }
 
 export interface CvStructuredData {

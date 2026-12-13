@@ -207,8 +207,7 @@ namespace Server.Services
                         {
                             if (needsDivider) AddDivider(col);
                             AddSectionHeader(col, labels.Languages);
-                            var langLine = string.Join("   •   ", languages.Select(l =>
-                                string.IsNullOrWhiteSpace(l.Level) ? l.Name : $"{l.Name} ({l.Level})"));
+                            var langLine = string.Join("   •   ", languages.Select(FormatLanguageItem));
                             col.Item().Text(langLine).FontSize(9.4f).FontColor("#222222");
                             needsDivider = true;
                         }
@@ -780,7 +779,16 @@ namespace Server.Services
         {
             public string Name { get; set; } = "";
             public string Level { get; set; } = "";
+            public string? Exam { get; set; }
+            public string? Score { get; set; }
             public int Percentage { get; set; }
+        }
+
+        private static string FormatLanguageItem(CvLanguageItem lang)
+        {
+            var examPart = JoinNonEmpty(": ", lang.Exam, lang.Score);
+            var details = JoinNonEmpty(" · ", lang.Level, examPart);
+            return string.IsNullOrWhiteSpace(details) ? lang.Name : $"{lang.Name} ({details})";
         }
     }
 }

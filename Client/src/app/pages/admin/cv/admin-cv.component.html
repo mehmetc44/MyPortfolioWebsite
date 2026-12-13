@@ -453,6 +453,9 @@
                             <span style="font-size: 0.82rem; color: var(--text-muted); margin-left: 8px;" *ngIf="lang.level">
                                 {{ lang.level }}
                             </span>
+                            <span style="font-size: 0.78rem; color: var(--accent-cyan); font-weight: 700; margin-left: 8px;" *ngIf="lang.exam || lang.score">
+                                • {{ lang.exam }}{{ lang.exam && lang.score ? ': ' : '' }}{{ lang.score }}
+                            </span>
                         </div>
                     </div>
                     <div style="display: flex; gap: 6px; flex-shrink: 0;">
@@ -471,17 +474,24 @@
                     </div>
 
                     <div class="form-double-row">
-                        <div class="form-group" style="flex: 2;">
+                        <div class="form-group">
                             <label>Dil Adı</label>
-                            <input type="text" name="langName_{{activeFormTab}}_{{i}}" [(ngModel)]="lang.name" required placeholder="Örn: English">
+                            <input type="text" name="langName_{{activeFormTab}}_{{i}}" [(ngModel)]="lang.name" required placeholder="Örn: İngilizce">
                         </div>
-                        <div class="form-group" style="flex: 2;">
+                        <div class="form-group">
                             <label>Seviye</label>
-                            <input type="text" name="langLevel_{{activeFormTab}}_{{i}}" [(ngModel)]="lang.level" required placeholder="Örn: C1">
+                            <input type="text" name="langLevel_{{activeFormTab}}_{{i}}" [(ngModel)]="lang.level" required placeholder="Örn: B2-C1">
                         </div>
-                        <div class="form-group" style="flex: 1;">
-                            <label>Yüzde (10-100)</label>
-                            <input type="number" name="langPct_{{activeFormTab}}_{{i}}" [(ngModel)]="lang.percentage" required min="10" max="100">
+                    </div>
+
+                    <div class="form-double-row">
+                        <div class="form-group">
+                            <label>Sınav (İsteğe bağlı)</label>
+                            <input type="text" name="langExam_{{activeFormTab}}_{{i}}" [(ngModel)]="lang.exam" placeholder="Örn: YDS, IELTS, TOEFL">
+                        </div>
+                        <div class="form-group">
+                            <label>Sonuç / Puan (İsteğe bağlı)</label>
+                            <input type="text" name="langScore_{{activeFormTab}}_{{i}}" [(ngModel)]="lang.score" placeholder="Örn: 66.5">
                         </div>
                     </div>
                 </div>

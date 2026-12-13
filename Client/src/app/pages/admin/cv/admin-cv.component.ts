@@ -197,7 +197,7 @@ export class AdminCvComponent implements OnInit {
 
   addLanguage() {
     this.openSections['languages'] = true;
-    this.currentCv.languages.push({ name: '', level: '', percentage: 80 });
+    this.currentCv.languages.push({ name: '', level: '', exam: '', score: '' });
     this.openCardEdit('languages', this.currentCv.languages.length - 1);
   }
 

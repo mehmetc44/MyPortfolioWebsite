@@ -161,10 +161,12 @@
                             <span class="timeline-node"></span>
                             <div class="lang-row">
                                 <span class="lang-label">{{ lang.name }}</span>
-                                <div class="lang-meter-container">
-                                    <div class="lang-meter-fill" [style.width.%]="lang.percentage"></div>
+                                <div class="lang-meta-group">
+                                    <span class="lang-status">{{ lang.level }}</span>
+                                    <span class="lang-exam-badge" *ngIf="lang.exam || lang.score">
+                                        {{ lang.exam }}{{ lang.exam && lang.score ? ': ' : '' }}{{ lang.score }}
+                                    </span>
                                 </div>
-                                <span class="lang-status">{{ lang.level }}</span>
                             </div>
                         </div>
                     </section>
