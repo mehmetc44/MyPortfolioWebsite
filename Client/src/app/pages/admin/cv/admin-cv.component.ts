@@ -146,10 +146,12 @@ export class AdminCvComponent implements OnInit {
   addExperience() {
     this.openSections['experiences'] = true;
     this.currentCv.experiences.push({ title: '', org: '', date: '', bullets: [''] });
+    this.openCardEdit('experiences', this.currentCv.experiences.length - 1);
   }
 
   removeExperience(index: number) {
     this.currentCv.experiences.splice(index, 1);
+    this.closeCardEdit();
   }
 
   addBullet(exp: CvItemExperience) {
@@ -163,56 +165,68 @@ export class AdminCvComponent implements OnInit {
   addEducation() {
     this.openSections['educations'] = true;
     this.currentCv.educations.push({ title: '', org: '', date: '', desc: '' });
+    this.openCardEdit('educations', this.currentCv.educations.length - 1);
   }
 
   removeEducation(index: number) {
     this.currentCv.educations.splice(index, 1);
+    this.closeCardEdit();
   }
 
   addCertificate() {
     this.openSections['certificates'] = true;
     this.currentCv.certificates.push({ title: '', date: '' });
+    this.openCardEdit('certificates', this.currentCv.certificates.length - 1);
   }
 
   removeCertificate(index: number) {
     this.currentCv.certificates.splice(index, 1);
+    this.closeCardEdit();
   }
 
   addVolunteering() {
     this.openSections['volunteering'] = true;
     this.currentCv.volunteering.push({ title: '', org: '', date: '', desc: '' });
+    this.openCardEdit('volunteering', this.currentCv.volunteering.length - 1);
   }
 
   removeVolunteering(index: number) {
     this.currentCv.volunteering.splice(index, 1);
+    this.closeCardEdit();
   }
 
   addLanguage() {
     this.openSections['languages'] = true;
     this.currentCv.languages.push({ name: '', level: '', percentage: 80 });
+    this.openCardEdit('languages', this.currentCv.languages.length - 1);
   }
 
   removeLanguage(index: number) {
     this.currentCv.languages.splice(index, 1);
+    this.closeCardEdit();
   }
 
   trackByFn(index: any, item: any) {
     return index;
   }
 
-  // ── Drag & Drop Handlers (Generic per-section) ────────────────
-  private dragHandlePressed = false;
+  // ── Card Edit Mode & Drag-Drop Handlers ──────────────────────
+  editingCard: { section: string; index: number } | null = null;
 
-  onDragHandleMouseDown() {
-    this.dragHandlePressed = true;
+  isEditingCard(section: string, index: number): boolean {
+    return this.editingCard?.section === section && this.editingCard?.index === index;
   }
 
-  onDragHandleMouseUp() {
-    this.dragHandlePressed = false;
+  openCardEdit(section: string, index: number) {
+    this.editingCard = { section, index };
+  }
+
+  closeCardEdit() {
+    this.editingCard = null;
   }
 
   onSectionDragStart(event: DragEvent, section: string, index: number) {
-    if (!this.dragHandlePressed) {
+    if (this.isEditingCard(section, index)) {
       event.preventDefault();
       return;
     }
@@ -243,13 +257,11 @@ export class AdminCvComponent implements OnInit {
 
     this.drag[section].dragIndex = null;
     this.drag[section].dragOverIndex = null;
-    this.dragHandlePressed = false;
   }
 
   onSectionDragEnd(section: string) {
     this.drag[section].dragIndex = null;
     this.drag[section].dragOverIndex = null;
-    this.dragHandlePressed = false;
   }
 
   isDragging(section: string, index: number): boolean {

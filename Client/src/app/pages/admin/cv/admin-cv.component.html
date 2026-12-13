@@ -1,11 +1,11 @@
 <form (ngSubmit)="saveCv()" class="contact-form" *ngIf="profile">
 
-    <!-- ÜST AKSİYON BARI: Dil Seçimi + Canlı PDF Önizleme / İndirme -->
+    <!-- ÜST AKSİYON BARI: Dil Seçimi + Çeviri + Canlı PDF Önizleme / İndirme -->
     <div class="admin-toolbar">
         <div class="lang-pill-group">
-            <button type="button" class="lang-pill" [class.active]="activeFormTab === 'tr'" (click)="activeFormTab = 'tr'">Türkçe (TR)</button>
-            <button type="button" class="lang-pill" [class.active]="activeFormTab === 'en'" (click)="activeFormTab = 'en'">English (EN)</button>
-            <button type="button" class="lang-pill" [class.active]="activeFormTab === 'de'" (click)="activeFormTab = 'de'">Deutsch (DE)</button>
+            <button type="button" class="lang-pill" [class.active]="activeFormTab === 'tr'" (click)="activeFormTab = 'tr'; closeCardEdit()">Türkçe (TR)</button>
+            <button type="button" class="lang-pill" [class.active]="activeFormTab === 'en'" (click)="activeFormTab = 'en'; closeCardEdit()">English (EN)</button>
+            <button type="button" class="lang-pill" [class.active]="activeFormTab === 'de'" (click)="activeFormTab = 'de'; closeCardEdit()">Deutsch (DE)</button>
         </div>
 
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
@@ -65,50 +65,78 @@
 
             <div class="sub-glass-card cv-drag-card"
                  *ngFor="let exp of currentCv.experiences; let i = index; trackBy: trackByFn"
-                 style="padding: 18px; padding-left: 42px; border-radius: 12px; margin-bottom: 12px; position: relative;"
+                 style="padding: 12px 16px; border-radius: 12px; margin-bottom: 10px;"
                  [class.dragging]="isDragging('experiences', i)"
                  [class.drag-over]="isDragOver('experiences', i)"
-                 draggable="true"
-                 (mouseup)="onDragHandleMouseUp()"
+                 [attr.draggable]="isEditingCard('experiences', i) ? 'false' : 'true'"
                  (dragstart)="onSectionDragStart($event, 'experiences', i)"
                  (dragover)="onSectionDragOver($event, 'experiences', i)"
                  (dragleave)="onSectionDragLeave('experiences')"
                  (drop)="onSectionDrop($event, 'experiences', i)"
                  (dragend)="onSectionDragEnd('experiences')">
-                <span class="cv-card-drag-handle" (mousedown)="onDragHandleMouseDown()" title="Sırayı değiştirmek için sürükleyin">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="color: var(--text-muted);">
-                        <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
-                        <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
-                        <circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
-                    </svg>
-                </span>
-                <button type="button" class="btn btn-danger" style="position: absolute; top: 12px; right: 12px; padding: 4px 8px; font-size: 0.75rem;" (click)="removeExperience(i)">Kaldır</button>
-                <span style="font-size: 0.74rem; color: var(--accent-cyan); font-weight: 800; text-transform: uppercase;">Tecrübe #{{ i + 1 }}</span>
 
-                <div class="form-double-row" style="margin-top: 10px;">
-                    <div class="form-group">
-                        <label>Pozisyon / Başlık</label>
-                        <input type="text" name="expTitle_{{activeFormTab}}_{{i}}" [(ngModel)]="exp.title" required placeholder="Örn: Full-Stack Web Developer">
+                <!-- KAPALI KOMPAKT KART (Sürüklenebilir) -->
+                <div *ngIf="!isEditingCard('experiences', i)"
+                     (click)="openCardEdit('experiences', i)"
+                     style="display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer;">
+                    <div style="display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1;">
+                        <span title="Sırayı değiştirmek için sürükleyin" style="color: var(--text-muted); cursor: grab; display: flex; flex-shrink: 0;">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                                <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
+                                <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
+                                <circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
+                            </svg>
+                        </span>
+                        <div style="min-width: 0;">
+                            <div style="font-weight: 700; font-size: 0.94rem; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                {{ exp.title || '(Başlıksız Tecrübe)' }}
+                            </div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                {{ exp.org || 'Kurum belirtilmedi' }} <span *ngIf="exp.date">• {{ exp.date }}</span>
+                            </div>
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label>Şirket / Kurum</label>
-                        <input type="text" name="expOrg_{{activeFormTab}}_{{i}}" [(ngModel)]="exp.org" required placeholder="Örn: Erciyes Üniversitesi BİM">
+                    <div style="display: flex; gap: 6px; flex-shrink: 0;">
+                        <button type="button" class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.78rem;" (click)="$event.stopPropagation(); openCardEdit('experiences', i)">Düzenle</button>
+                        <button type="button" class="btn btn-danger" style="padding: 5px 10px; font-size: 0.78rem;" (click)="$event.stopPropagation(); removeExperience(i)">Sil</button>
                     </div>
                 </div>
 
-                <div class="form-group">
-                    <label>Tarih Aralığı</label>
-                    <input type="text" name="expDate_{{activeFormTab}}_{{i}}" [(ngModel)]="exp.date" required placeholder="Örn: Ara 2025 - Tem 2026">
-                </div>
-
-                <div class="form-group" style="margin-top: 12px; margin-bottom: 0;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                        <label style="margin: 0;">Yapılan İşler &amp; Başarılar (Maddeler)</label>
-                        <button type="button" class="btn btn-secondary" style="padding: 2px 8px; font-size: 0.75rem;" (click)="addBullet(exp)">+ Madde</button>
+                <!-- DÜZENLEME MODU (Sürükleme kapalı) -->
+                <div *ngIf="isEditingCard('experiences', i)">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <span style="font-size: 0.75rem; color: var(--accent-cyan); font-weight: 800; text-transform: uppercase;">Tecrübe #{{ i + 1 }} Düzenleniyor</span>
+                        <div style="display: flex; gap: 6px;">
+                            <button type="button" class="btn btn-primary" style="padding: 5px 12px; font-size: 0.78rem;" (click)="closeCardEdit()">Tamam</button>
+                            <button type="button" class="btn btn-danger" style="padding: 5px 10px; font-size: 0.78rem;" (click)="removeExperience(i)">Kaldır</button>
+                        </div>
                     </div>
-                    <div *ngFor="let bullet of exp.bullets; let bi = index; trackBy: trackByFn" style="display: flex; gap: 8px; margin-bottom: 6px; align-items: center;">
-                        <input type="text" name="expBullet_{{activeFormTab}}_{{i}}_{{bi}}" [(ngModel)]="exp.bullets[bi]" style="flex: 1; margin: 0;" placeholder="Detay maddesi...">
-                        <button type="button" class="btn btn-danger" style="padding: 8px 12px; margin: 0;" (click)="removeBullet(exp, bi)">×</button>
+
+                    <div class="form-double-row">
+                        <div class="form-group">
+                            <label>Pozisyon / Başlık</label>
+                            <input type="text" name="expTitle_{{activeFormTab}}_{{i}}" [(ngModel)]="exp.title" required placeholder="Örn: Full-Stack Web Developer">
+                        </div>
+                        <div class="form-group">
+                            <label>Şirket / Kurum</label>
+                            <input type="text" name="expOrg_{{activeFormTab}}_{{i}}" [(ngModel)]="exp.org" required placeholder="Örn: Erciyes Üniversitesi BİM">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Tarih Aralığı</label>
+                        <input type="text" name="expDate_{{activeFormTab}}_{{i}}" [(ngModel)]="exp.date" required placeholder="Örn: Ara 2025 - Tem 2026">
+                    </div>
+
+                    <div class="form-group" style="margin-top: 12px; margin-bottom: 0;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <label style="margin: 0;">Yapılan İşler &amp; Başarılar (Maddeler)</label>
+                            <button type="button" class="btn btn-secondary" style="padding: 2px 8px; font-size: 0.75rem;" (click)="addBullet(exp)">+ Madde</button>
+                        </div>
+                        <div *ngFor="let bullet of exp.bullets; let bi = index; trackBy: trackByFn" style="display: flex; gap: 8px; margin-bottom: 6px; align-items: center;">
+                            <input type="text" name="expBullet_{{activeFormTab}}_{{i}}_{{bi}}" [(ngModel)]="exp.bullets[bi]" style="flex: 1; margin: 0;" placeholder="Detay maddesi...">
+                            <button type="button" class="btn btn-danger" style="padding: 8px 12px; margin: 0;" (click)="removeBullet(exp, bi)">×</button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -135,45 +163,71 @@
 
             <div class="sub-glass-card cv-drag-card"
                  *ngFor="let edu of currentCv.educations; let i = index; trackBy: trackByFn"
-                 style="padding: 18px; padding-left: 42px; border-radius: 12px; margin-bottom: 12px; position: relative;"
+                 style="padding: 12px 16px; border-radius: 12px; margin-bottom: 10px;"
                  [class.dragging]="isDragging('educations', i)"
                  [class.drag-over]="isDragOver('educations', i)"
-                 draggable="true"
-                 (mouseup)="onDragHandleMouseUp()"
+                 [attr.draggable]="isEditingCard('educations', i) ? 'false' : 'true'"
                  (dragstart)="onSectionDragStart($event, 'educations', i)"
                  (dragover)="onSectionDragOver($event, 'educations', i)"
                  (dragleave)="onSectionDragLeave('educations')"
                  (drop)="onSectionDrop($event, 'educations', i)"
                  (dragend)="onSectionDragEnd('educations')">
-                <span class="cv-card-drag-handle" (mousedown)="onDragHandleMouseDown()" title="Sırayı değiştirmek için sürükleyin">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="color: var(--text-muted);">
-                        <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
-                        <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
-                        <circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
-                    </svg>
-                </span>
-                <button type="button" class="btn btn-danger" style="position: absolute; top: 12px; right: 12px; padding: 4px 8px; font-size: 0.75rem;" (click)="removeEducation(i)">Kaldır</button>
-                <span style="font-size: 0.74rem; color: var(--accent-cyan); font-weight: 800; text-transform: uppercase;">Eğitim #{{ i + 1 }}</span>
 
-                <div class="form-double-row" style="margin-top: 10px;">
-                    <div class="form-group">
-                        <label>Bölüm / Derece</label>
-                        <input type="text" name="eduTitle_{{activeFormTab}}_{{i}}" [(ngModel)]="edu.title" required placeholder="Örn: Yazılım Mühendisliği (%100 İngilizce)">
+                <div *ngIf="!isEditingCard('educations', i)"
+                     (click)="openCardEdit('educations', i)"
+                     style="display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer;">
+                    <div style="display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1;">
+                        <span title="Sırayı değiştirmek için sürükleyin" style="color: var(--text-muted); cursor: grab; display: flex; flex-shrink: 0;">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                                <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
+                                <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
+                                <circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
+                            </svg>
+                        </span>
+                        <div style="min-width: 0;">
+                            <div style="font-weight: 700; font-size: 0.94rem; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                {{ edu.title || '(Bölüm / Derece)' }}
+                            </div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                {{ edu.org || 'Okul belirtilmedi' }} <span *ngIf="edu.date">• {{ edu.date }}</span>
+                            </div>
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label>Okul / Üniversite</label>
-                        <input type="text" name="eduOrg_{{activeFormTab}}_{{i}}" [(ngModel)]="edu.org" required placeholder="Örn: Erciyes Üniversitesi">
+                    <div style="display: flex; gap: 6px; flex-shrink: 0;">
+                        <button type="button" class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.78rem;" (click)="$event.stopPropagation(); openCardEdit('educations', i)">Düzenle</button>
+                        <button type="button" class="btn btn-danger" style="padding: 5px 10px; font-size: 0.78rem;" (click)="$event.stopPropagation(); removeEducation(i)">Sil</button>
                     </div>
                 </div>
 
-                <div class="form-double-row">
-                    <div class="form-group">
-                        <label>Tarih Aralığı</label>
-                        <input type="text" name="eduDate_{{activeFormTab}}_{{i}}" [(ngModel)]="edu.date" required placeholder="Örn: 2022 - 2027">
+                <div *ngIf="isEditingCard('educations', i)">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <span style="font-size: 0.75rem; color: var(--accent-cyan); font-weight: 800; text-transform: uppercase;">Eğitim #{{ i + 1 }} Düzenleniyor</span>
+                        <div style="display: flex; gap: 6px;">
+                            <button type="button" class="btn btn-primary" style="padding: 5px 12px; font-size: 0.78rem;" (click)="closeCardEdit()">Tamam</button>
+                            <button type="button" class="btn btn-danger" style="padding: 5px 10px; font-size: 0.78rem;" (click)="removeEducation(i)">Kaldır</button>
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label>Açıklama / GNO (İsteğe bağlı)</label>
-                        <input type="text" name="eduDesc_{{activeFormTab}}_{{i}}" [(ngModel)]="edu.desc" placeholder="Örn: GPA: 3.20/4.00">
+
+                    <div class="form-double-row">
+                        <div class="form-group">
+                            <label>Bölüm / Derece</label>
+                            <input type="text" name="eduTitle_{{activeFormTab}}_{{i}}" [(ngModel)]="edu.title" required placeholder="Örn: Yazılım Mühendisliği (%100 İngilizce)">
+                        </div>
+                        <div class="form-group">
+                            <label>Okul / Üniversite</label>
+                            <input type="text" name="eduOrg_{{activeFormTab}}_{{i}}" [(ngModel)]="edu.org" required placeholder="Örn: Erciyes Üniversitesi">
+                        </div>
+                    </div>
+
+                    <div class="form-double-row">
+                        <div class="form-group">
+                            <label>Tarih Aralığı</label>
+                            <input type="text" name="eduDate_{{activeFormTab}}_{{i}}" [(ngModel)]="edu.date" required placeholder="Örn: 2022 - 2027">
+                        </div>
+                        <div class="form-group">
+                            <label>Açıklama / GNO (İsteğe bağlı)</label>
+                            <input type="text" name="eduDesc_{{activeFormTab}}_{{i}}" [(ngModel)]="edu.desc" placeholder="Örn: GPA: 3.20/4.00">
+                        </div>
                     </div>
                 </div>
             </div>
@@ -200,34 +254,60 @@
 
             <div class="sub-glass-card cv-drag-card"
                  *ngFor="let cert of currentCv.certificates; let i = index; trackBy: trackByFn"
-                 style="padding: 18px; padding-left: 42px; border-radius: 12px; margin-bottom: 12px; position: relative;"
+                 style="padding: 12px 16px; border-radius: 12px; margin-bottom: 10px;"
                  [class.dragging]="isDragging('certificates', i)"
                  [class.drag-over]="isDragOver('certificates', i)"
-                 draggable="true"
-                 (mouseup)="onDragHandleMouseUp()"
+                 [attr.draggable]="isEditingCard('certificates', i) ? 'false' : 'true'"
                  (dragstart)="onSectionDragStart($event, 'certificates', i)"
                  (dragover)="onSectionDragOver($event, 'certificates', i)"
                  (dragleave)="onSectionDragLeave('certificates')"
                  (drop)="onSectionDrop($event, 'certificates', i)"
                  (dragend)="onSectionDragEnd('certificates')">
-                <span class="cv-card-drag-handle" (mousedown)="onDragHandleMouseDown()" title="Sırayı değiştirmek için sürükleyin">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="color: var(--text-muted);">
-                        <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
-                        <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
-                        <circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
-                    </svg>
-                </span>
-                <button type="button" class="btn btn-danger" style="position: absolute; top: 12px; right: 12px; padding: 4px 8px; font-size: 0.75rem;" (click)="removeCertificate(i)">Kaldır</button>
-                <span style="font-size: 0.74rem; color: var(--accent-cyan); font-weight: 800; text-transform: uppercase;">Sertifika #{{ i + 1 }}</span>
 
-                <div class="form-double-row" style="margin-top: 10px;">
-                    <div class="form-group">
-                        <label>Sertifika Adı</label>
-                        <input type="text" name="certTitle_{{activeFormTab}}_{{i}}" [(ngModel)]="cert.title" required placeholder="Örn: AWS Certified Solutions Architect">
+                <div *ngIf="!isEditingCard('certificates', i)"
+                     (click)="openCardEdit('certificates', i)"
+                     style="display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer;">
+                    <div style="display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1;">
+                        <span title="Sırayı değiştirmek için sürükleyin" style="color: var(--text-muted); cursor: grab; display: flex; flex-shrink: 0;">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                                <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
+                                <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
+                                <circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
+                            </svg>
+                        </span>
+                        <div style="min-width: 0;">
+                            <div style="font-weight: 700; font-size: 0.94rem; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                {{ cert.title || '(Sertifika Adı)' }}
+                            </div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted);" *ngIf="cert.date">
+                                {{ cert.date }}
+                            </div>
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label>Tarih / Yıl</label>
-                        <input type="text" name="certDate_{{activeFormTab}}_{{i}}" [(ngModel)]="cert.date" required placeholder="Örn: 2024">
+                    <div style="display: flex; gap: 6px; flex-shrink: 0;">
+                        <button type="button" class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.78rem;" (click)="$event.stopPropagation(); openCardEdit('certificates', i)">Düzenle</button>
+                        <button type="button" class="btn btn-danger" style="padding: 5px 10px; font-size: 0.78rem;" (click)="$event.stopPropagation(); removeCertificate(i)">Sil</button>
+                    </div>
+                </div>
+
+                <div *ngIf="isEditingCard('certificates', i)">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <span style="font-size: 0.75rem; color: var(--accent-cyan); font-weight: 800; text-transform: uppercase;">Sertifika #{{ i + 1 }} Düzenleniyor</span>
+                        <div style="display: flex; gap: 6px;">
+                            <button type="button" class="btn btn-primary" style="padding: 5px 12px; font-size: 0.78rem;" (click)="closeCardEdit()">Tamam</button>
+                            <button type="button" class="btn btn-danger" style="padding: 5px 10px; font-size: 0.78rem;" (click)="removeCertificate(i)">Kaldır</button>
+                        </div>
+                    </div>
+
+                    <div class="form-double-row">
+                        <div class="form-group">
+                            <label>Sertifika Adı</label>
+                            <input type="text" name="certTitle_{{activeFormTab}}_{{i}}" [(ngModel)]="cert.title" required placeholder="Örn: AWS Certified Solutions Architect">
+                        </div>
+                        <div class="form-group">
+                            <label>Tarih / Yıl</label>
+                            <input type="text" name="certDate_{{activeFormTab}}_{{i}}" [(ngModel)]="cert.date" required placeholder="Örn: 2024">
+                        </div>
                     </div>
                 </div>
             </div>
@@ -254,45 +334,71 @@
 
             <div class="sub-glass-card cv-drag-card"
                  *ngFor="let vol of currentCv.volunteering; let i = index; trackBy: trackByFn"
-                 style="padding: 18px; padding-left: 42px; border-radius: 12px; margin-bottom: 12px; position: relative;"
+                 style="padding: 12px 16px; border-radius: 12px; margin-bottom: 10px;"
                  [class.dragging]="isDragging('volunteering', i)"
                  [class.drag-over]="isDragOver('volunteering', i)"
-                 draggable="true"
-                 (mouseup)="onDragHandleMouseUp()"
+                 [attr.draggable]="isEditingCard('volunteering', i) ? 'false' : 'true'"
                  (dragstart)="onSectionDragStart($event, 'volunteering', i)"
                  (dragover)="onSectionDragOver($event, 'volunteering', i)"
                  (dragleave)="onSectionDragLeave('volunteering')"
                  (drop)="onSectionDrop($event, 'volunteering', i)"
                  (dragend)="onSectionDragEnd('volunteering')">
-                <span class="cv-card-drag-handle" (mousedown)="onDragHandleMouseDown()" title="Sırayı değiştirmek için sürükleyin">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="color: var(--text-muted);">
-                        <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
-                        <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
-                        <circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
-                    </svg>
-                </span>
-                <button type="button" class="btn btn-danger" style="position: absolute; top: 12px; right: 12px; padding: 4px 8px; font-size: 0.75rem;" (click)="removeVolunteering(i)">Kaldır</button>
-                <span style="font-size: 0.74rem; color: var(--accent-cyan); font-weight: 800; text-transform: uppercase;">Faaliyet #{{ i + 1 }}</span>
 
-                <div class="form-double-row" style="margin-top: 10px;">
-                    <div class="form-group">
-                        <label>Rol / Başlık</label>
-                        <input type="text" name="volTitle_{{activeFormTab}}_{{i}}" [(ngModel)]="vol.title" required placeholder="Örn: Topluluk Mentorluğu">
+                <div *ngIf="!isEditingCard('volunteering', i)"
+                     (click)="openCardEdit('volunteering', i)"
+                     style="display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer;">
+                    <div style="display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1;">
+                        <span title="Sırayı değiştirmek için sürükleyin" style="color: var(--text-muted); cursor: grab; display: flex; flex-shrink: 0;">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                                <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
+                                <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
+                                <circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
+                            </svg>
+                        </span>
+                        <div style="min-width: 0;">
+                            <div style="font-weight: 700; font-size: 0.94rem; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                {{ vol.title || '(Rol / Başlık)' }}
+                            </div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                {{ vol.org || 'Organizasyon belirtilmedi' }} <span *ngIf="vol.date">• {{ vol.date }}</span>
+                            </div>
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label>Organizasyon</label>
-                        <input type="text" name="volOrg_{{activeFormTab}}_{{i}}" [(ngModel)]="vol.org" required placeholder="Örn: IEEE / GDSC">
+                    <div style="display: flex; gap: 6px; flex-shrink: 0;">
+                        <button type="button" class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.78rem;" (click)="$event.stopPropagation(); openCardEdit('volunteering', i)">Düzenle</button>
+                        <button type="button" class="btn btn-danger" style="padding: 5px 10px; font-size: 0.78rem;" (click)="$event.stopPropagation(); removeVolunteering(i)">Sil</button>
                     </div>
                 </div>
 
-                <div class="form-double-row">
-                    <div class="form-group">
-                        <label>Tarih Aralığı</label>
-                        <input type="text" name="volDate_{{activeFormTab}}_{{i}}" [(ngModel)]="vol.date" required placeholder="Örn: 2023 - 2024">
+                <div *ngIf="isEditingCard('volunteering', i)">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <span style="font-size: 0.75rem; color: var(--accent-cyan); font-weight: 800; text-transform: uppercase;">Faaliyet #{{ i + 1 }} Düzenleniyor</span>
+                        <div style="display: flex; gap: 6px;">
+                            <button type="button" class="btn btn-primary" style="padding: 5px 12px; font-size: 0.78rem;" (click)="closeCardEdit()">Tamam</button>
+                            <button type="button" class="btn btn-danger" style="padding: 5px 10px; font-size: 0.78rem;" (click)="removeVolunteering(i)">Kaldır</button>
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label>Detay Açıklaması</label>
-                        <input type="text" name="volDesc_{{activeFormTab}}_{{i}}" [(ngModel)]="vol.desc" required placeholder="Neler yaptınız...">
+
+                    <div class="form-double-row">
+                        <div class="form-group">
+                            <label>Rol / Başlık</label>
+                            <input type="text" name="volTitle_{{activeFormTab}}_{{i}}" [(ngModel)]="vol.title" required placeholder="Örn: Topluluk Mentorluğu">
+                        </div>
+                        <div class="form-group">
+                            <label>Organizasyon</label>
+                            <input type="text" name="volOrg_{{activeFormTab}}_{{i}}" [(ngModel)]="vol.org" required placeholder="Örn: IEEE / GDSC">
+                        </div>
+                    </div>
+
+                    <div class="form-double-row">
+                        <div class="form-group">
+                            <label>Tarih Aralığı</label>
+                            <input type="text" name="volDate_{{activeFormTab}}_{{i}}" [(ngModel)]="vol.date" required placeholder="Örn: 2023 - 2024">
+                        </div>
+                        <div class="form-group">
+                            <label>Detay Açıklaması</label>
+                            <input type="text" name="volDesc_{{activeFormTab}}_{{i}}" [(ngModel)]="vol.desc" required placeholder="Neler yaptınız...">
+                        </div>
                     </div>
                 </div>
             </div>
@@ -319,38 +425,64 @@
 
             <div class="sub-glass-card cv-drag-card"
                  *ngFor="let lang of currentCv.languages; let i = index; trackBy: trackByFn"
-                 style="padding: 18px; padding-left: 42px; border-radius: 12px; margin-bottom: 12px; position: relative;"
+                 style="padding: 12px 16px; border-radius: 12px; margin-bottom: 10px;"
                  [class.dragging]="isDragging('languages', i)"
                  [class.drag-over]="isDragOver('languages', i)"
-                 draggable="true"
-                 (mouseup)="onDragHandleMouseUp()"
+                 [attr.draggable]="isEditingCard('languages', i) ? 'false' : 'true'"
                  (dragstart)="onSectionDragStart($event, 'languages', i)"
                  (dragover)="onSectionDragOver($event, 'languages', i)"
                  (dragleave)="onSectionDragLeave('languages')"
                  (drop)="onSectionDrop($event, 'languages', i)"
                  (dragend)="onSectionDragEnd('languages')">
-                <span class="cv-card-drag-handle" (mousedown)="onDragHandleMouseDown()" title="Sırayı değiştirmek için sürükleyin">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="color: var(--text-muted);">
-                        <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
-                        <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
-                        <circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
-                    </svg>
-                </span>
-                <button type="button" class="btn btn-danger" style="position: absolute; top: 12px; right: 12px; padding: 4px 8px; font-size: 0.75rem;" (click)="removeLanguage(i)">Kaldır</button>
-                <span style="font-size: 0.74rem; color: var(--accent-cyan); font-weight: 800; text-transform: uppercase;">Dil #{{ i + 1 }}</span>
 
-                <div class="form-double-row" style="margin-top: 10px;">
-                    <div class="form-group" style="flex: 2;">
-                        <label>Dil Adı</label>
-                        <input type="text" name="langName_{{activeFormTab}}_{{i}}" [(ngModel)]="lang.name" required placeholder="Örn: English">
+                <div *ngIf="!isEditingCard('languages', i)"
+                     (click)="openCardEdit('languages', i)"
+                     style="display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer;">
+                    <div style="display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1;">
+                        <span title="Sırayı değiştirmek için sürükleyin" style="color: var(--text-muted); cursor: grab; display: flex; flex-shrink: 0;">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                                <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
+                                <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
+                                <circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
+                            </svg>
+                        </span>
+                        <div style="min-width: 0;">
+                            <span style="font-weight: 700; font-size: 0.94rem; color: var(--text-primary);">
+                                {{ lang.name || '(Dil Adı)' }}
+                            </span>
+                            <span style="font-size: 0.82rem; color: var(--text-muted); margin-left: 8px;" *ngIf="lang.level">
+                                {{ lang.level }}
+                            </span>
+                        </div>
                     </div>
-                    <div class="form-group" style="flex: 2;">
-                        <label>Seviye</label>
-                        <input type="text" name="langLevel_{{activeFormTab}}_{{i}}" [(ngModel)]="lang.level" required placeholder="Örn: C1">
+                    <div style="display: flex; gap: 6px; flex-shrink: 0;">
+                        <button type="button" class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.78rem;" (click)="$event.stopPropagation(); openCardEdit('languages', i)">Düzenle</button>
+                        <button type="button" class="btn btn-danger" style="padding: 5px 10px; font-size: 0.78rem;" (click)="$event.stopPropagation(); removeLanguage(i)">Sil</button>
                     </div>
-                    <div class="form-group" style="flex: 1;">
-                        <label>Yüzde (10-100)</label>
-                        <input type="number" name="langPct_{{activeFormTab}}_{{i}}" [(ngModel)]="lang.percentage" required min="10" max="100">
+                </div>
+
+                <div *ngIf="isEditingCard('languages', i)">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <span style="font-size: 0.75rem; color: var(--accent-cyan); font-weight: 800; text-transform: uppercase;">Dil #{{ i + 1 }} Düzenleniyor</span>
+                        <div style="display: flex; gap: 6px;">
+                            <button type="button" class="btn btn-primary" style="padding: 5px 12px; font-size: 0.78rem;" (click)="closeCardEdit()">Tamam</button>
+                            <button type="button" class="btn btn-danger" style="padding: 5px 10px; font-size: 0.78rem;" (click)="removeLanguage(i)">Kaldır</button>
+                        </div>
+                    </div>
+
+                    <div class="form-double-row">
+                        <div class="form-group" style="flex: 2;">
+                            <label>Dil Adı</label>
+                            <input type="text" name="langName_{{activeFormTab}}_{{i}}" [(ngModel)]="lang.name" required placeholder="Örn: English">
+                        </div>
+                        <div class="form-group" style="flex: 2;">
+                            <label>Seviye</label>
+                            <input type="text" name="langLevel_{{activeFormTab}}_{{i}}" [(ngModel)]="lang.level" required placeholder="Örn: C1">
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label>Yüzde (10-100)</label>
+                            <input type="number" name="langPct_{{activeFormTab}}_{{i}}" [(ngModel)]="lang.percentage" required min="10" max="100">
+                        </div>
                     </div>
                 </div>
             </div>
