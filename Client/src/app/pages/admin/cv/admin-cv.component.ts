@@ -23,6 +23,20 @@ export class AdminCvComponent implements OnInit {
   activeFormTab: 'tr' | 'en' | 'de' = 'tr';
   isUploading = { tr: false, en: false, de: false };
   isSaving = false;
+  savedNotice = '';
+  errorNotice = '';
+
+  openSections: Record<string, boolean> = {
+    experiences: true,
+    educations: true,
+    certificates: false,
+    volunteering: false,
+    languages: false
+  };
+
+  toggleSection(key: string) {
+    this.openSections[key] = !this.openSections[key];
+  }
 
   cvTR: CvStructuredData = { experiences: [], educations: [], certificates: [], volunteering: [], languages: [] };
   cvEN: CvStructuredData = { experiences: [], educations: [], certificates: [], volunteering: [], languages: [] };
@@ -80,6 +94,7 @@ export class AdminCvComponent implements OnInit {
   // --- List Item Addition & Removal Methods ---
 
   addExperience() {
+    this.openSections['experiences'] = true;
     this.currentCv.experiences.push({ title: '', org: '', date: '', bullets: [''] });
   }
 
@@ -96,6 +111,7 @@ export class AdminCvComponent implements OnInit {
   }
 
   addEducation() {
+    this.openSections['educations'] = true;
     this.currentCv.educations.push({ title: '', org: '', date: '', desc: '' });
   }
 
@@ -104,6 +120,7 @@ export class AdminCvComponent implements OnInit {
   }
 
   addCertificate() {
+    this.openSections['certificates'] = true;
     this.currentCv.certificates.push({ title: '', date: '' });
   }
 
@@ -112,6 +129,7 @@ export class AdminCvComponent implements OnInit {
   }
 
   addVolunteering() {
+    this.openSections['volunteering'] = true;
     this.currentCv.volunteering.push({ title: '', org: '', date: '', desc: '' });
   }
 
@@ -120,6 +138,7 @@ export class AdminCvComponent implements OnInit {
   }
 
   addLanguage() {
+    this.openSections['languages'] = true;
     this.currentCv.languages.push({ name: '', level: '', percentage: 80 });
   }
 
@@ -198,7 +217,7 @@ export class AdminCvComponent implements OnInit {
       // Auto-save the CV profile to ensure the database is updated with the new PDF URL
       await this.saveCv();
     } else {
-      alert('PDF dosyası yüklenirken bir hata oluştu.');
+      this.errorNotice = 'PDF dosyası yüklenirken bir hata oluştu.';
     }
   }
 
@@ -211,7 +230,9 @@ export class AdminCvComponent implements OnInit {
     if (!this.profile) return;
 
     this.isSaving = true;
-    
+    this.savedNotice = '';
+    this.errorNotice = '';
+
     // Stringify structured arrays back to JSON columns
     this.profile.cvText_TR = JSON.stringify(this.cvTR);
     this.profile.cvText_EN = JSON.stringify(this.cvEN);
@@ -221,10 +242,11 @@ export class AdminCvComponent implements OnInit {
     this.isSaving = false;
 
     if (ok) {
-      alert('Özgeçmiş bilgileri başarıyla kaydedildi.');
+      this.savedNotice = 'Özgeçmiş bilgileri kaydedildi.';
       await this.dataService.loadDataFromServer();
+      setTimeout(() => { this.savedNotice = ''; }, 3000);
     } else {
-      alert('Kaydedilirken bir sunucu hatası oluştu.');
+      this.errorNotice = 'Kaydedilirken bir sunucu hatası oluştu.';
     }
   }
 }

@@ -86,12 +86,13 @@
         <!-- Sidebar Navigation panel -->
         <aside class="profile-sidebar" aria-label="Yönetim Menüsü">
             <div class="profile-card-content glass-card">
-                <div class="avatar-container">
-                    <img [src]="profile.avatarUrl || 'assets/avatar_senior.png'" alt="Yönetici" class="profile-avatar" id="adminAvatarPreview">
+                <div class="admin-sidebar-header">
+                    <img [src]="profile.avatarUrl || 'assets/avatar_senior.png'" alt="Yönetici" class="admin-sidebar-avatar" id="adminAvatarPreview">
+                    <div>
+                        <h3 class="admin-sidebar-name" id="adminNameHeader">{{ profile.name }}</h3>
+                        <p class="admin-sidebar-role">Yönetim Paneli</p>
+                    </div>
                 </div>
-                
-                <h3 class="profile-name" id="adminNameHeader">{{ profile.name }}</h3>
-                <p class="profile-tag" style="margin-bottom: 24px;">Sistem Yöneticisi</p>
                 
                 <!-- Sidebar Tab buttons -->
                 <div class="admin-menu-tabs">
