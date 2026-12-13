@@ -181,22 +181,6 @@ namespace Server.Services
                             });
                         }
 
-                        if (socialItems.Count > 0)
-                        {
-                            col.Item().PaddingTop(4).AlignCenter().Text(text =>
-                            {
-                                text.DefaultTextStyle(s => s.FontSize(8.4f).FontColor("#555555"));
-                                for (int i = 0; i < socialItems.Count; i++)
-                                {
-                                    if (i > 0)
-                                    {
-                                        text.Span("   |   ").FontColor("#999999");
-                                    }
-                                    text.Hyperlink(socialItems[i].Label, socialItems[i].Url).FontColor("#555555");
-                                }
-                            });
-                        }
-
                         col.Item().PaddingTop(10).PaddingBottom(12).LineHorizontal(0.9f).LineColor("#555555");
 
                         bool needsDivider = false;
@@ -468,11 +452,39 @@ namespace Server.Services
                                 if (string.IsNullOrWhiteSpace(artTitle)) continue;
 
                                 var articleUrl = $"https://mehmetcakmak.online/blog/{art.Id}";
-                                col.Item().PaddingBottom(4).Hyperlink(articleUrl)
-                                    .Text(artTitle)
-                                    .Medium()
-                                    .FontSize(9.4f)
-                                    .FontColor("#1F1F1F");
+                                col.Item().PaddingBottom(5).Row(row =>
+                                {
+                                    row.RelativeItem().Row(left =>
+                                    {
+                                        left.ConstantItem(10).Text("•").Bold().FontColor("#111111");
+                                        left.RelativeItem().Text(artTitle).SemiBold().FontSize(9.5f).FontColor("#111111");
+                                    });
+                                    row.AutoItem().PaddingLeft(12).AlignMiddle()
+                                        .Hyperlink(articleUrl)
+                                        .Text(labels.ReadArticle)
+                                        .SemiBold()
+                                        .FontSize(8.5f)
+                                        .FontColor("#1A1A1A")
+                                        .Underline();
+                                });
+                            }
+
+                            needsDivider = true;
+                        }
+
+                        // ================= 9. LINKS =================
+                        if (socialItems.Count > 0)
+                        {
+                            if (needsDivider) AddDivider(col);
+                            AddSectionHeader(col, labels.Links);
+
+                            foreach (var link in socialItems)
+                            {
+                                col.Item().PaddingBottom(3).Text(t =>
+                                {
+                                    t.Span($"{link.Label}: ").SemiBold().FontSize(9.2f).FontColor("#111111");
+                                    t.Hyperlink(link.DisplayUrl, link.Url).FontSize(9.2f).FontColor("#222222").Underline();
+                                });
                             }
                         }
                     });
@@ -542,17 +554,20 @@ namespace Server.Services
             return items;
         }
 
-        private static List<(string Label, string Url)> BuildSocialLinks(ProfileEntity profile)
+        private static List<(string Label, string DisplayUrl, string Url)> BuildSocialLinks(ProfileEntity profile)
         {
-            var items = new List<(string Label, string Url)>();
+            var items = new List<(string Label, string DisplayUrl, string Url)>();
 
             if (IsValidHttpUrl(profile.Github))
-                items.Add((CleanDisplayUrl(profile.Github!), profile.Github!.Trim()));
+                items.Add(("GitHub", CleanDisplayUrl(profile.Github!), profile.Github!.Trim()));
 
             if (IsValidHttpUrl(profile.Linkedin))
-                items.Add((CleanDisplayUrl(profile.Linkedin!), profile.Linkedin!.Trim()));
+                items.Add(("LinkedIn", CleanDisplayUrl(profile.Linkedin!), profile.Linkedin!.Trim()));
 
-            items.Add(("mehmetcakmak.online", "https://mehmetcakmak.online"));
+            items.Add(("Website", "mehmetcakmak.online", "https://mehmetcakmak.online"));
+
+            if (IsValidHttpUrl(profile.Medium))
+                items.Add(("Medium", CleanDisplayUrl(profile.Medium!), profile.Medium!.Trim()));
 
             return items;
         }
@@ -660,7 +675,9 @@ namespace Server.Services
                 "SERTİFİKALAR",
                 "GÖNÜLLÜLÜK VE TOPLULUK",
                 "YABANCI DİLLER",
-                "TEKNİK YAZILAR"),
+                "TEKNİK YAZILAR",
+                "Makaleyi Oku",
+                "BAĞLANTILAR"),
             "de" => new SectionLabels(
                 "ÜBER MICH",
                 "AUSBILDUNG",
@@ -670,7 +687,9 @@ namespace Server.Services
                 "ZERTIFIKATE",
                 "FREIWILLIGE ARBEIT",
                 "SPRACHEN",
-                "FACHARTIKEL"),
+                "FACHARTIKEL",
+                "Artikel lesen",
+                "LINKS"),
             _ => new SectionLabels(
                 "ABOUT ME",
                 "EDUCATION",
@@ -680,7 +699,9 @@ namespace Server.Services
                 "CERTIFICATES",
                 "VOLUNTEER WORK & COMMUNITY INVOLVEMENT",
                 "LANGUAGES",
-                "TECHNICAL WRITING")
+                "TECHNICAL WRITING",
+                "Read Article",
+                "LINKS")
         };
 
         private record SectionLabels(
@@ -692,7 +713,9 @@ namespace Server.Services
             string Certificates,
             string Volunteering,
             string Languages,
-            string Articles);
+            string Articles,
+            string ReadArticle,
+            string Links);
 
         private class CvStructuredModel
         {
