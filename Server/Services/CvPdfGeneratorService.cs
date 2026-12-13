@@ -485,7 +485,7 @@ namespace Server.Services
 
             var bytes = document.GeneratePdf();
             var safeName = SanitizeFileName(name);
-            var fileName = $"{safeName}_CV_{normalizedLang.ToUpperInvariant()}.pdf";
+            var fileName = $"001_{safeName}_CV_{normalizedLang.ToUpperInvariant()}.pdf";
             return (bytes, fileName);
         }
 
