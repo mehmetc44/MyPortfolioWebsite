@@ -21,11 +21,25 @@ export class ContactModalComponent {
   email = '';
   message = '';
 
+  isDownloadingCv = false;
+  cvError = '';
+
   constructor(private localizationService: LocalizationService, private dataService: DataService) {}
 
   get cvPath(): string {
     const lang = this.localizationService.getLanguage();
     return `${this.dataService.apiBaseUrl}/api/cv/download?lang=${lang}`;
+  }
+
+  async downloadCv() {
+    this.cvError = '';
+    this.isDownloadingCv = true;
+    const lang = this.localizationService.getLanguage() as 'tr' | 'en' | 'de';
+    const res = await this.dataService.fetchCvPdf(lang, false);
+    this.isDownloadingCv = false;
+    if (!res.ok) {
+      this.cvError = res.error || 'CV PDF oluşturulamadı.';
+    }
   }
 
   isSubmitting = false;
@@ -40,6 +54,7 @@ export class ContactModalComponent {
       this.message = '';
       this.isSubmitting = false;
       this.isSuccess = false;
+      this.cvError = '';
     }, 300);
   }
 

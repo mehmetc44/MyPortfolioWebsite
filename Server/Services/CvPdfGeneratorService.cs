@@ -29,7 +29,6 @@ namespace Server.Services
         public CvPdfGeneratorService(AppDbContext db)
         {
             _db = db;
-            EnsureQuestPdfInitialized();
         }
 
         private static void EnsureQuestPdfInitialized()
@@ -58,6 +57,7 @@ namespace Server.Services
 
         public async Task<(byte[] PdfBytes, string FileName)> GenerateCvAsync(string lang = "en", CancellationToken cancellationToken = default)
         {
+            EnsureQuestPdfInitialized();
             var normalizedLang = NormalizeLang(lang);
 
             var profile = await _db.Profiles.AsNoTracking().FirstOrDefaultAsync(cancellationToken)

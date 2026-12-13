@@ -16,6 +16,8 @@ import { LocalizationService } from '../../../shared/services/localization.servi
 export class AboutComponent implements OnInit {
   selectedCvLang: 'tr' | 'en' | 'de' = 'tr';
   isCvLangDropdownOpen = false;
+  isDownloadingCv = false;
+  cvError = '';
 
   toggleCvLangDropdown(event?: Event) {
     if (event) {
@@ -60,6 +62,16 @@ export class AboutComponent implements OnInit {
 
   getCvDownloadUrl(lang: 'tr' | 'en' | 'de'): string {
     return `${this.dataService.apiBaseUrl}/api/cv/download?lang=${lang}`;
+  }
+
+  async downloadCv() {
+    this.cvError = '';
+    this.isDownloadingCv = true;
+    const res = await this.dataService.fetchCvPdf(this.selectedCvLang, false);
+    this.isDownloadingCv = false;
+    if (!res.ok) {
+      this.cvError = res.error || 'CV PDF oluşturulamadı.';
+    }
   }
 
   get activeLanguage(): string {

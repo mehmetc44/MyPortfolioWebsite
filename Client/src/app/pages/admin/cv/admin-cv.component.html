@@ -9,13 +9,17 @@
         </div>
 
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <a [href]="getLivePdfUrl(activeFormTab, true)" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="padding: 8px 14px; font-size: 0.85rem; text-decoration: none;">
-                Canlı Önizle ({{ activeFormTab.toUpperCase() }})
-            </a>
-            <a [href]="getLivePdfUrl(activeFormTab, false)" download class="btn btn-primary" style="padding: 8px 14px; font-size: 0.85rem; text-decoration: none;">
-                PDF İndir ({{ activeFormTab.toUpperCase() }})
-            </a>
+            <button type="button" (click)="openOrDownloadPdf(activeFormTab, true)" [disabled]="isGeneratingPdf" class="btn btn-secondary" style="padding: 8px 14px; font-size: 0.85rem;">
+                {{ isGeneratingPdf ? 'Hazırlanıyor...' : 'Canlı Önizle (' + activeFormTab.toUpperCase() + ')' }}
+            </button>
+            <button type="button" (click)="openOrDownloadPdf(activeFormTab, false)" [disabled]="isGeneratingPdf" class="btn btn-primary" style="padding: 8px 14px; font-size: 0.85rem;">
+                {{ isGeneratingPdf ? 'Hazırlanıyor...' : 'PDF İndir (' + activeFormTab.toUpperCase() + ')' }}
+            </button>
         </div>
+    </div>
+
+    <div *ngIf="errorNotice" style="margin-bottom: 14px; padding: 10px 14px; border-radius: 10px; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25); color: #ef4444; font-size: 0.86rem; font-weight: 600;">
+        {{ errorNotice }}
     </div>
 
     <!-- İSTEĞE BAĞLI CV ÖZEL ÖZETİ (Varsayılan kapalı) -->

@@ -23,6 +23,7 @@ export class AdminCvComponent implements OnInit {
   activeFormTab: 'tr' | 'en' | 'de' = 'tr';
   isUploading = { tr: false, en: false, de: false };
   isSaving = false;
+  isGeneratingPdf = false;
   savedNotice = '';
   errorNotice = '';
 
@@ -223,6 +224,16 @@ export class AdminCvComponent implements OnInit {
 
   getLivePdfUrl(lang: 'tr' | 'en' | 'de', inline = false): string {
     return `${this.dataService.apiBaseUrl}/api/cv/download?lang=${lang}&inline=${inline}`;
+  }
+
+  async openOrDownloadPdf(lang: 'tr' | 'en' | 'de', inline: boolean) {
+    this.errorNotice = '';
+    this.isGeneratingPdf = true;
+    const res = await this.dataService.fetchCvPdf(lang, inline);
+    this.isGeneratingPdf = false;
+    if (!res.ok) {
+      this.errorNotice = res.error || 'PDF oluşturulamadı.';
+    }
   }
 
   // --- Save Changes ---
