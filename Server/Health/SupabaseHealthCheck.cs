@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,6 +12,8 @@ namespace Server.Health
 {
     public class SupabaseHealthCheck : IHealthCheck
     {
+        private const string IeltsBotPingUrl = "https://ielts-bot-z27m.onrender.com";
+
         private readonly AppDbContext _dbContext;
         private readonly HttpClient _httpClient;
         private readonly string _supabaseUrl;
@@ -30,39 +33,80 @@ namespace Server.Health
             try
             {
                 // 1. Ping Supabase PostgreSQL Database via EF Core query
-                bool canConnectDb = await _dbContext.Database.CanConnectAsync(cancellationToken);
+                var dbTask = _dbContext.Database.CanConnectAsync(cancellationToken);
 
                 // 2. Ping Supabase Storage REST API endpoint to keep project active
-                bool canConnectStorage = true;
-                if (!string.IsNullOrWhiteSpace(_supabaseUrl))
+                var storageTask = PingSupabaseStorageAsync(cancellationToken);
+
+                // 3. Ping external IELTS bot service to keep Render instance awake
+                var ieltsBotTask = PingIeltsBotAsync(cancellationToken);
+
+                await Task.WhenAll(dbTask, storageTask, ieltsBotTask);
+
+                bool canConnectDb = await dbTask;
+                bool canConnectStorage = await storageTask;
+                string ieltsBotPingStatus = await ieltsBotTask;
+
+                var data = new Dictionary<string, object>
                 {
-                    try
-                    {
-                        var healthUrl = $"{_supabaseUrl.TrimEnd('/')}/storage/v1/health";
-                        using var request = new HttpRequestMessage(HttpMethod.Get, healthUrl);
-                        var response = await _httpClient.SendAsync(request, cancellationToken);
-                        canConnectStorage = response.IsSuccessStatusCode;
-                    }
-                    catch
-                    {
-                        canConnectStorage = false;
-                    }
-                }
+                    ["ieltsBotPingStatus"] = ieltsBotPingStatus
+                };
 
                 if (canConnectDb && canConnectStorage)
                 {
-                    return HealthCheckResult.Healthy("Supabase Database and Storage services are active.");
+                    return HealthCheckResult.Healthy("Supabase Database and Storage services are active.", data);
                 }
                 else if (canConnectDb)
                 {
-                    return HealthCheckResult.Degraded("Supabase Database is healthy, Storage ping pending.");
+                    return HealthCheckResult.Degraded("Supabase Database is healthy, Storage ping pending.", data: data);
                 }
 
-                return HealthCheckResult.Unhealthy("Failed to ping Supabase services.");
+                return HealthCheckResult.Unhealthy("Failed to ping Supabase services.", data: data);
             }
             catch (Exception ex)
             {
                 return HealthCheckResult.Unhealthy($"Supabase health check error: {ex.Message}");
+            }
+        }
+
+        private async Task<bool> PingSupabaseStorageAsync(CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrWhiteSpace(_supabaseUrl))
+            {
+                return true;
+            }
+
+            try
+            {
+                var healthUrl = $"{_supabaseUrl.TrimEnd('/')}/storage/v1/health";
+                using var request = new HttpRequestMessage(HttpMethod.Get, healthUrl);
+                using var response = await _httpClient.SendAsync(request, cancellationToken);
+                return response.IsSuccessStatusCode;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private async Task<string> PingIeltsBotAsync(CancellationToken cancellationToken)
+        {
+            try
+            {
+                using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                timeoutCts.CancelAfter(TimeSpan.FromSeconds(10));
+
+                using var request = new HttpRequestMessage(HttpMethod.Get, IeltsBotPingUrl);
+                using var response = await _httpClient.SendAsync(request, timeoutCts.Token);
+                return $"{(int)response.StatusCode} {response.ReasonPhrase}".Trim();
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                return "Timeout";
+            }
+            catch (Exception ex)
+            {
+                return $"Error: {ex.Message}";
             }
         }
     }
